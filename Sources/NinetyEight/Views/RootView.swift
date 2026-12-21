@@ -1,0 +1,168 @@
+import SwiftUI
+import S98Kit
+
+enum Page: String, CaseIterable, Identifiable {
+    case overview = "Overview", lighting = "Lighting", perKey = "Per-Key RGB", keymap = "Key Mapping",
+         screen = "Screen", music = "Music Sync", clock = "Clock & Status", keyboard = "Keyboard", app = "App Settings"
+    var id: String { rawValue }
+    var symbol: String {
+        switch self {
+        case .overview: "square.grid.2x2"
+        case .lighting: "sparkles"
+        case .perKey: "paintpalette"
+        case .keymap: "command"
+        case .screen: "photo.on.rectangle.angled"
+        case .music: "waveform"
+        case .clock: "clock"
+        case .keyboard: "keyboard"
+        case .app: "gearshape"
+        }
+    }
+    /// Pages that need a connected keyboard.
+    var needsKeyboard: Bool { self != .app }
+    static let main: [Page] = [.overview, .lighting, .perKey, .keymap, .music, .screen, .clock, .keyboard]
+}
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+    @State private var page: Page
+
+    init(initialPage: Page = .overview) { _page = State(initialValue: initialPage) }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Sidebar(page: $page)
+                .frame(width: 260)
+            Divider().opacity(0.3)
+            ZStack(alignment: .bottom) {
+                Backdrop()
+                content
+                if let b = model.banner {
+                    BannerView(banner: b)
+                        .padding(.bottom, 22)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .task(id: b.id) {
+                            try? await Task.sleep(for: .seconds(b.kind == .error ? 6 : 3))
+                            withAnimation { if model.banner == b { model.banner = nil } }
+                        }
+                }
+            }
+            .animation(.spring(duration: 0.35), value: model.banner)
+            .clipped()
+        }
+        .frame(minWidth: 1180, minHeight: 760)
+        .preferredColorScheme(.dark)
+        .tint(Theme.accent)
+        .ignoresSafeArea()
+    }
+
+    @ViewBuilder private var content: some View {
+        // Each page gets its own ScrollView, recreated on every switch (`.id`), and no animated
+        // transition inside a scroll view: animating between pages of very different heights in a
+        // shared ScrollView sent SwiftUI into an endless layout loop (100% CPU hang).
+            ScrollView {
+                pageBody
+                .padding(.horizontal, 34).padding(.top, 40).padding(.bottom, 80)
+                .frame(maxWidth: 1560)
+                .frame(maxWidth: .infinity)
+            }
+            .id(page)
+    }
+}
+
+extension RootView {
+    @ViewBuilder var pageBody: some View {
+        switch page {
+        }
+    }
+}
+
+// MARK: - Sidebar
+
+struct Sidebar: View {
+    @Environment(AppModel.self) private var model
+    @Binding var page: Page
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 11) {
+                AppIconView(size: 40)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("NinetyEight").font(.system(.headline, design: .rounded))
+                    Text("for RK S98").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.top, 38)
+
+            keyboardsSection
+
+            VStack(alignment: .leading, spacing: 3) {
+                sectionLabel("CONTROLS")
+                ForEach(Page.main) { navRow($0) }
+            }
+
+            Spacer()
+
+            VStack(alignment: .leading, spacing: 8) {
+                if let a = model.activity {
+                    HStack(spacing: 8) { ProgressView().controlSize(.small); Text(a).font(.caption) }
+                        .foregroundStyle(.secondary)
+                }
+                navRow(.app)
+            }
+            .padding(.bottom, 14)
+        }
+        .padding(.horizontal, 14)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Theme.sidebar)
+    }
+
+    private func sectionLabel(_ s: String) -> some View {
+        Text(s).font(.caption2.weight(.bold)).kerning(1.2).foregroundStyle(.tertiary).padding(.leading, 8).padding(.bottom, 4)
+    }
+
+    @ViewBuilder private var keyboardsSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            sectionLabel(model.keyboards.count > 1 ? "KEYBOARDS · \(model.keyboards.count)" : "KEYBOARD")
+            if model.keyboards.isEmpty {
+                HStack(spacing: 10) {
+                    Image(systemName: model.permissionNeeded ? "lock.fill" : "cable.connector.slash")
+                        .foregroundStyle(model.permissionNeeded ? Color.orange : Color.secondary)
+                        .frame(width: 30, height: 30)
+                        .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(0.06)))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(model.permissionNeeded ? "Access needed" : "Not connected").font(.callout.weight(.medium))
+                        Text(model.permissionNeeded ? "Allow Input Monitoring" : "Plug in by USB").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.035)))
+            } else {
+                ForEach(model.keyboards) { kb in keyboardRow(kb) }
+            }
+        }
+    }
+    private func navRow(_ p: Page) -> some View {
+        let locked = p.needsKeyboard && model.selected == nil
+        let isSel = page == p
+        return Button { page = p } label: {
+            HStack(spacing: 11) {
+                Image(systemName: p.symbol).font(.system(size: 14, weight: .medium))
+                    .frame(width: 20)
+                    .foregroundStyle(isSel ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Color.secondary))
+                Text(p.rawValue).font(.callout.weight(isSel ? .semibold : .regular))
+                Spacer()
+                if locked { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.tertiary) }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(isSel ? Color.white.opacity(0.08) : .clear))
+            .overlay(alignment: .leading) {
+                if isSel { Capsule().fill(Theme.gradient).frame(width: 3, height: 18).offset(x: -2) }
+            }
+            .opacity(locked ? 0.55 : 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
