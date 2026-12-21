@@ -214,6 +214,10 @@ final class MusicVisualizer {
         var beatL = false
         var beatR = false
         var voices: [Voice] = []
+        /// Full analysis (drums, tempo, sections) for the pro patterns; per channel when stereo.
+        var pro = AnalysisFrame()
+        var proL: AnalysisFrame? = nil
+        var proR: AnalysisFrame? = nil
 
         init(levels: [Float], left: [Float]? = nil, right: [Float]? = nil, bass: Float = 0, bassL: Float = 0, bassR: Float = 0,
              beat: Bool = false, beatL: Bool = false, beatR: Bool = false, voices: [Voice] = []) {
@@ -221,6 +225,14 @@ final class MusicVisualizer {
             self.beat = beat; self.beatL = beatL; self.beatR = beatR; self.voices = voices
         }
 
+        /// From analyser frames (mono, plus left/right when stereo).
+        init(_ m: AnalysisFrame, left l: AnalysisFrame? = nil, right r: AnalysisFrame? = nil) {
+            func bass(_ f: AnalysisFrame) -> Float { min(1, f.beatRange * 0.6 + f.bass * 0.4) }
+            func beat(_ f: AnalysisFrame) -> Bool { f.kick || f.volumeBeat }
+            self.init(levels: m.level, left: l?.level, right: r?.level, bass: bass(m), bassL: l.map(bass) ?? 0, bassR: r.map(bass) ?? 0,
+                      beat: beat(m), beatL: l.map(beat) ?? false, beatR: r.map(beat) ?? false)
+            pro = m; proL = l; proR = r
+        }
     }
 
     private struct KeyPos { let index: Int; let nx: Double; let ny: Double; let col: Int; let row: Int }
@@ -243,6 +255,9 @@ final class MusicVisualizer {
     private var exposure = 1.0
     private var recentPeak = 0.5
     private var lastFlashAt = -10.0
+    private let proFX: ProEffects
+    /// Scene Auto Show is playing right now (nil in other modes).
+    private(set) var sceneName: String?
 
     init(layout: KeyLayout = .s98) {
         let b = layout.bounds
@@ -251,6 +266,7 @@ final class MusicVisualizer {
             return KeyPos(index: k.index, nx: nx, ny: ny, col: min(20, Int(nx * 21)), row: min(5, Int(ny * 6)))
         }
         positions = Dictionary(uniqueKeysWithValues: keys.map { ($0.index, ($0.nx, $0.ny)) })
+        proFX = ProEffects(keys: keys.map { .init(index: $0.index, nx: $0.nx, ny: $0.ny, col: $0.col, row: $0.row, dc: min(1, abs($0.nx - 0.5) * 2)) })
     }
 
     /// Key nearest to a normalised position.
@@ -333,6 +349,14 @@ final class MusicVisualizer {
     }
 
     private func render(_ s: MusicSettings, _ inp: Input, time: Double, dt: Double) -> PerKeyColors {
+        sceneName = nil
+        if s.source != .mics, s.mode.isPro {
+            let stereo = s.stereo && inp.proL != nil && inp.proR != nil
+            let pro = proFX.render(s.mode, s, f: inp.pro, fl: stereo ? inp.proL : nil, fr: stereo ? inp.proR : nil, time: time, dt: dt,
+                                   spectrum: { var s2 = s; s2.mode = .spectrum; return classic(s2, inp, time: time, dt: dt) })
+            if s.mode == .autoShow { sceneName = proFX.sceneName }
+            if let pro { return pro }
+        }
         return classic(s, inp, time: time, dt: dt)
     }
 
@@ -530,6 +554,12 @@ final class MusicEngine {
     var micLevels: [String: Float] = [:]
 
     private let capture = AudioCapture()
+    /// Tempo, beat and song section (mono analyser), for the page header.
+    var bpm: Double = 0
+    var section: AnalysisFrame.Section = .groove
+    var scene: String?
+    var beatInBar = 0
+    var beatCount = 0
 
     private let mono = Analyzer(), left = Analyzer(tempo: false), right = Analyzer(tempo: false)
     private let visualizer = MusicVisualizer()
@@ -616,9 +646,12 @@ final class MusicEngine {
                 let eL = input.left.map { $0.reduce(0, +) } ?? 0, eR = input.right.map { $0.reduce(0, +) } ?? 0
                 let bal = eL + eR > 0.01 ? Double((eR - eL) / (eR + eL)) : 0
                 let mics = Dictionary(uniqueKeysWithValues: meters.map { ($0.key, $0.value.level) })
+                let scene = visualizer.sceneName
                 DispatchQueue.main.async {
                     guard let self, self.running else { return }
                     self.preview = colours; self.levels = lv; self.balance = bal; self.micLevels = mics
+                    self.bpm = fM.bpm; self.section = fM.section; self.scene = scene
+                    self.beatInBar = fM.beatInBar; self.beatCount = fM.beatCount
                     if let newFps { self.fps = newFps }
                 }
             }
@@ -633,6 +666,7 @@ final class MusicEngine {
         running = false
         fps = 0
         balance = 0
+        bpm = 0; section = .groove; scene = nil
         micLevels = [:]
         preview = PerKeyColors(fill: .black)
         levels = [Float](repeating: 0, count: Analyzer.bandCount)
