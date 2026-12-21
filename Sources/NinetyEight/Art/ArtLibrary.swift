@@ -139,6 +139,31 @@ enum ArtLibrary {
         add("Do Not Disturb", .typography, Gen.banner("DND", style: .neon, hue: 0.0, sub: "IN A MEETING"))
         add("Live", .typography, ms: 1600, Gen.banner("LIVE", style: .neon, hue: 0.98, sub: "● STREAMING"))
 
+        // Stoic — humbling, self-deprecating, oddly motivating
+        let stoicLines: [(String, String, Gen.StoicStyle)] = [
+            ("MEMENTO MORI", "you will die. ship it anyway.", .skull),
+            ("YOU ARE A SPECK", "on a rock, around a star, in a forgotten galaxy", .void),
+            ("NOBODY IS COMING", "to save you. good. get up.", .marble),
+            ("IN 100 YEARS", "no one will remember this bug. or you.", .hourglass),
+            ("NOT THE MAIN CHARACTER", "the universe didn't notice. relax.", .void),
+            ("PERFECTLY AVERAGE", "statistically, that's the point", .marble),
+            ("SKILL ISSUE", "a permanent condition", .skull),
+            ("TOUCH GRASS", "it has been nine days", .candle),
+            ("THE UNIVERSE DOESN'T CARE", "do it anyway", .void),
+            ("AMOR FATI", "love your gloriously mediocre fate", .marble),
+            ("THIS TOO SHALL PASS", "the pain, the glory, the deadline", .hourglass),
+            ("POTENTIAL: LOADING", "2% … still 2% …", .hourglass),
+            ("BORN TO SHIP", "forced to debug", .candle),
+            ("PROFESSIONAL OVERTHINKER", "unpaid. unrecognised. undefeated.", .marble),
+            ("NOTHING MATTERS", "so the stakes are delightfully low", .void),
+            ("DUST", "you came from it. you'll return. type meanwhile.", .candle),
+            ("TIME IS LEAKING", "every second, while you read this", .hourglass),
+            ("EGO IS THE BUG", "and you wrote it", .skull),
+        ]
+        for (text, sub, style) in stoicLines {
+            add(text.capitalized, .stoic, ms: style == .hourglass ? 8000 : 4000, Gen.stoic(text, sub, style: style))
+        }
+
         // Minimal
         add("Calm Indigo", .minimal, ms: 8000, Gen.gradientBreath(0x1e1b4b, 0x6d28d9, 0x0ea5e9))
         add("Peach", .minimal, ms: 8000, Gen.gradientBreath(0xffd6a5, 0xffadad, 0xbdb2ff))

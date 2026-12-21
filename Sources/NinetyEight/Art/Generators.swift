@@ -917,4 +917,87 @@ enum Gen {
         }
     }
 
+    // MARK: Stoic
+
+    enum StoicStyle { case marble, void, hourglass, candle, skull }
+
+    static let skullRows = [
+        "..WWWWWWW..", ".WWWWWWWWW.", "WWWWWWWWWWW", "WW...W...WW", "WW...W...WW", "WWWWW.WWWWW",
+        ".WWWW.WWWW.", "..WWWWWWW..", "..W.W.W.W..", "..WWWWWWW..",
+    ]
+
+    static func stoic(_ text: String, _ sub: String, style: StoicStyle) -> Draw {
+        var rng = SeededRandom(UInt64(text.count * 977 + sub.count))
+        let stars = (0..<70).map { _ in (rng.range(0, 320), rng.range(0, 172), rng.next()) }
+        let veins = (0..<7).map { _ in (rng.range(-40, 360), rng.range(-0.6, 0.6), rng.next()) }
+        return { ctx, t in
+            let fade = CGFloat(0.55 + 0.45 * sin(t * tau))   // slow breathing of the words
+            var textX = W / 2
+            switch style {
+            case .marble:
+                Art.vGradient(ctx, [Art.c(0x2b2b30), Art.c(0x141418)])
+                ctx.setLineCap(.round)
+                for (x, slope, w) in veins {
+                    ctx.setStrokeColor(Art.c(0xffffff, 0.06 + 0.05 * CGFloat(w))); ctx.setLineWidth(0.6 + CGFloat(w) * 1.4)
+                    ctx.move(to: CGPoint(x: x, y: 0))
+                    ctx.addCurve(to: CGPoint(x: x + slope * 172 + 30, y: H), control1: CGPoint(x: x + 40, y: 60), control2: CGPoint(x: x - 30, y: 110))
+                    ctx.strokePath()
+                }
+            case .void:
+                Art.fill(ctx, Art.c(0x000000))
+                for (x, y, ph) in stars {
+                    Art.glowDot(ctx, CGPoint(x: x, y: y), 0.7, Art.c(0xffffff, CGFloat(0.15 + 0.5 * abs(sin((t + ph) * tau)))))
+                }
+                Art.glowDot(ctx, CGPoint(x: 278 + 6 * sin(t * tau), y: 34), 1.6, Art.c(0x8fb4ff), glow: 6)
+            case .hourglass:
+                Art.vGradient(ctx, [Art.c(0x1a140c), Art.c(0x0a0805)])
+                let cx: CGFloat = 52, top: CGFloat = 30, bot: CGFloat = 142, w2: CGFloat = 26
+                ctx.setStrokeColor(Art.c(0xc8b48a)); ctx.setLineWidth(2)
+                ctx.move(to: CGPoint(x: cx - w2, y: top)); ctx.addLine(to: CGPoint(x: cx + w2, y: top))
+                ctx.addLine(to: CGPoint(x: cx + 3, y: (top + bot) / 2)); ctx.addLine(to: CGPoint(x: cx + w2, y: bot))
+                ctx.addLine(to: CGPoint(x: cx - w2, y: bot)); ctx.addLine(to: CGPoint(x: cx - 3, y: (top + bot) / 2)); ctx.closePath(); ctx.strokePath()
+                let f = CGFloat(t)
+                let mid = (top + bot) / 2
+                ctx.setFillColor(Art.c(0xe8c27a))
+                let upperH = (mid - top - 6) * (1 - f)
+                if upperH > 1 {
+                    let y0 = mid - 4 - upperH, k = (upperH / (mid - top)) * (w2 - 4)
+                    ctx.move(to: CGPoint(x: cx - k - 2, y: y0)); ctx.addLine(to: CGPoint(x: cx + k + 2, y: y0))
+                    ctx.addLine(to: CGPoint(x: cx + 2, y: mid - 3)); ctx.addLine(to: CGPoint(x: cx - 2, y: mid - 3)); ctx.closePath(); ctx.fillPath()
+                }
+                let lowerH = (bot - mid - 6) * f
+                if lowerH > 1 {
+                    ctx.move(to: CGPoint(x: cx - w2 + 4, y: bot - 3)); ctx.addLine(to: CGPoint(x: cx + w2 - 4, y: bot - 3))
+                    ctx.addLine(to: CGPoint(x: cx, y: bot - 3 - lowerH)); ctx.closePath(); ctx.fillPath()
+                }
+                if f < 0.98 { ctx.fill(CGRect(x: cx - 0.8, y: mid - 3, width: 1.6, height: bot - mid - lowerH)) }
+                textX = 52 + (W - 52) / 2 + 6
+            case .candle:
+                Art.fill(ctx, Art.c(0x070504))
+                let flicker = CGFloat(sin(t * tau * 3) * 0.5 + sin(t * tau * 7) * 0.3)
+                Art.radialGlow(ctx, CGPoint(x: 52, y: 70), 90 + flicker * 6, Art.c(0xff9a3c, 0.32))
+                ctx.setFillColor(Art.c(0xe9e0cf)); ctx.fill(CGRect(x: 42, y: 92, width: 20, height: 56))
+                ctx.setFillColor(Art.c(0x2a2016)); ctx.fill(CGRect(x: 51, y: 84, width: 2, height: 9))
+                let fl = CGMutablePath()
+                fl.move(to: CGPoint(x: 52, y: 86))
+                fl.addQuadCurve(to: CGPoint(x: 52 + flicker * 2, y: 60 - flicker * 3), control: CGPoint(x: 40, y: 74))
+                fl.addQuadCurve(to: CGPoint(x: 52, y: 86), control: CGPoint(x: 64, y: 74))
+                ctx.saveGState(); ctx.setShadow(offset: .zero, blur: 14, color: Art.c(0xffb347))
+                ctx.addPath(fl); ctx.setFillColor(Art.c(0xffd27a)); ctx.fillPath(); ctx.restoreGState()
+                textX = 52 + (W - 52) / 2 + 6
+            case .skull:
+                Art.fill(ctx, Art.c(0x050505))
+                Art.sprite(ctx, skullRows, ["W": Art.c(0xe8e4da, 0.85 + 0.15 * fade)], at: CGPoint(x: 20, y: 46), px: 7)
+                textX = 98 + (W - 98) / 2
+            }
+            let maxW: CGFloat = style == .marble || style == .void ? W - 30 : W - (textX - (W - textX)) - 34
+            let mainColor: CGColor = style == .void ? Art.c(0xf2f2f2) : (style == .marble ? Art.c(0xf4efe6) : Art.c(0xf3e6cc))
+            Art.text(ctx, text, size: 30, weight: .bold, design: .serif, color: mainColor.copy(alpha: fade)!,
+                     at: CGPoint(x: textX, y: H / 2 - 12), glow: style == .marble ? nil : Art.c(0xffffff, 0.25), glowRadius: 8, kern: 1.5, maxWidth: maxW)
+            Art.text(ctx, sub, size: 11.5, weight: .regular, design: .serif, color: Art.c(0xd8d0c0, 0.8),
+                     at: CGPoint(x: textX, y: H / 2 + 22), kern: 0.6, maxWidth: maxW)
+            if style == .marble { Art.vignette(ctx, 0.55) }
+        }
+    }
+
 }
