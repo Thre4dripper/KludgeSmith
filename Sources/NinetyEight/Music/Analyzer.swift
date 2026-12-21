@@ -10,6 +10,11 @@ struct AnalysisFrame {
     var beatRange: Float = 0, bass: Float = 0, midRange: Float = 0, highRange: Float = 0   // <100 Hz, 100–250, 250–3k, 3–10k
     var volumeBeat = false                                          // LedFx-style "volume beat"
     var kick = false, snare = false, hat = false                    // drum onsets since the last frame
+    var tempoBeat = false                                           // the beat clock ticked since the last frame
+    var bpm: Double = 0                                             // 0 = no confident tempo yet
+    var phase: Double = 0                                           // position within the beat, 0…1
+    var beatInBar = 0                                               // 0 = downbeat
+    var beatCount = 0
     var silent = true
 }
 
@@ -68,6 +73,20 @@ final class Analyzer: @unchecked Sendable {
     private var snareComb = Drum(lo: 0, hi: 0, alpha: 1.5, delta: 0, gapMs: 80, minRel: 0.2)
     private var hatD = Drum(lo: 8000, hi: 15000, alpha: 1.2, delta: 0.02, gapMs: 50)
 
+    // tempo / beat clock
+    private var odf: [Float] = []
+    private var hopCount = 0
+    private var lastTempoHop = 0
+    private var periodHops: Double = 0          // 0 = unknown
+    private var candidate: Double = 0
+    private var phase: Double = 0
+    private var beatCount = 0
+    private var accent = [Float](repeating: 0, count: 4)
+    private var downSlot = 0
+    private var kickOffsets: [Double] = []
+    private var silentHops = 0
+    private var lowBeforeBeat: Float = 0
+
 
     // latches read (and cleared) by snapshot()
     private var latchKick = false, latchSnare = false, latchHat = false, latchVolume = false, latchTempo = false
@@ -115,6 +134,13 @@ final class Analyzer: @unchecked Sendable {
         f.beatRange = ranges[0]; f.bass = ranges[1]; f.midRange = ranges[2]; f.highRange = ranges[3]
         f.volumeBeat = latchVolume; f.kick = latchKick; f.snare = latchSnare; f.hat = latchHat; f.tempoBeat = latchTempo
         latchVolume = false; latchKick = false; latchSnare = false; latchHat = false; latchTempo = false
+        if periodHops > 0 {
+            f.bpm = 60 * hopRate / periodHops
+            // show the beat slightly early to cover USB + LED latency (~50 ms)
+            f.phase = (phase + 0.05 * hopRate / periodHops).truncatingRemainder(dividingBy: 1)
+        }
+        f.beatCount = beatCount
+        f.beatInBar = ((beatCount - downSlot) % 4 + 4) % 4
         f.silent = silent
         frame = f
         return f
@@ -291,6 +317,8 @@ final class Analyzer: @unchecked Sendable {
         }
         prevLog = logs
 
+        // --- beat clock
+        if tempoEnabled { tempoStep() }
     }
 
     /// Fire when the (normalised) value rises through δ + α·mean(last 0.4 s), with a minimum gap.
@@ -305,6 +333,101 @@ final class Analyzer: @unchecked Sendable {
         }
         d.prev = v
         d.hist.append(v); if d.hist.count > Int(0.4 * hopRate) { d.hist.removeFirst() }
+    }
+
+    // MARK: Tempo + phase (aubio / BTrack-style, simplified)
+
+    private func onKick() {
+        guard periodHops > 0 else { return }
+        // phase error relative to the nearest beat (−0.5…0.5). Near the beat: nudge (PLL).
+        // A stray off-beat kick is ignored; only if most recent kicks agree on the same offset is
+        // the clock out of phase, and then it re-aligns once.
+        let e = phase > 0.5 ? phase - 1 : phase
+        kickOffsets.append(e); if kickOffsets.count > 8 { kickOffsets.removeFirst() }
+        if abs(e) < 0.2 {
+            phase -= 0.2 * e
+        } else if kickOffsets.count >= 6 {
+            let agree = kickOffsets.filter { o in let d = abs(o - e); return min(d, 1 - d) < 0.1 }.count
+            if agree >= 5 { phase = 0; kickOffsets.removeAll() }
+        }
+        if phase < 0 { phase += 1 }
+        if phase >= 1 { phase -= 1 }
+        // downbeat accent: low-band rise lands in this beat's slot
+        let slot = ((beatCount - (phase > 0.5 ? -1 : 0)) % 4 + 4) % 4
+        let lows = level.prefix(4).reduce(0, +)
+        accent[slot] += max(0, lows - lowBeforeBeat)
+    }
+
+    private func tempoStep() {
+        if silentHops > Int(hopRate) { periodHops = 0; phase = 0; odf.removeAll(); return }
+        // re-estimate every ~1.5 s once we have 3 s of onsets
+        if hopCount - lastTempoHop > Int(1.5 * hopRate), odf.count > Int(3 * hopRate) {
+            lastTempoHop = hopCount
+            estimateTempo()
+        }
+        guard periodHops > 0 else { return }
+        phase += 1 / periodHops
+        if phase >= 1 {
+            phase -= 1
+            beatCount += 1
+            latchTempo = true
+            for i in 0..<4 { accent[i] *= 0.99 }
+            downSlot = accent.indices.max { accent[$0] < accent[$1] } ?? 0
+            lowBeforeBeat = level.prefix(4).reduce(0, +)
+            closeBeat()
+        }
+    }
+
+    private func estimateTempo() {
+        let x = odf
+        let n = x.count
+        let m = x.reduce(0, +) / Float(n)
+        let c = x.map { $0 - m }
+        let lagMin = Int(60 * hopRate / 180), lagMax = min(n / 4 - 1, Int(60 * hopRate / 70))
+        guard lagMax > lagMin + 2 else { return }
+        var acf = [Float](repeating: 0, count: lagMax * 4 + 8)
+        for lag in 0..<acf.count where lag < n {
+            var s: Float = 0
+            for i in 0..<(n - lag) { s += c[i] * c[i + lag] }
+            acf[lag] = s / Float(n - lag)
+        }
+        let beta = 60 * hopRate / 120               // Rayleigh prior peaking at 120 BPM
+        var best = 0.0, bestLag = 0
+        var scores: [Double] = []
+        for tau in lagMin...lagMax {
+            var comb = 0.0
+            for a in 1...4 {
+                for bb in 1...(2 * a - 1) {
+                    let idx = a * tau + bb - a          // a·τ − (a−1) … a·τ + (a−1)
+                    if idx < acf.count { comb += Double(acf[idx]) / Double(2 * a - 1) }
+                }
+            }
+            let t = Double(tau)
+            let w = periodHops > 0 ? exp(-pow(t - periodHops, 2) / (2 * 3.9 * 3.9)) * 0.6 + 0.4
+                                   : t / (beta * beta) * exp(-t * t / (2 * beta * beta)) * beta
+            let score = comb * w
+            scores.append(score)
+            if score > best { best = score; bestLag = tau }
+        }
+        guard bestLag > 0, best > 0 else { return }
+        let avg = scores.reduce(0, +) / Double(scores.count)
+        guard best > avg * 1.4 else { return }       // not confident
+        // parabolic refinement
+        let i = bestLag - lagMin
+        var lag = Double(bestLag)
+        if i > 0, i < scores.count - 1 {
+            let (y0, y1, y2) = (scores[i - 1], scores[i], scores[i + 1])
+            let d = (y0 - y2) / (2 * (y0 - 2 * y1 + y2))
+            if d.isFinite, abs(d) < 1 { lag += d }
+        }
+        if periodHops == 0 || abs(lag - periodHops) / periodHops < 0.08 {
+            periodHops = periodHops == 0 ? lag : periodHops * 0.7 + lag * 0.3
+            candidate = 0
+        } else if candidate > 0, abs(lag - candidate) / candidate < 0.08 {
+            periodHops = lag; candidate = 0              // two estimates in a row agree: switch tempo
+        } else {
+            candidate = lag
+        }
     }
 
 }
