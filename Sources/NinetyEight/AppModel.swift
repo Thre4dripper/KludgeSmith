@@ -235,4 +235,13 @@ final class AppModel {
         editLighting { $0.setColourSlot(slot, for: e) }
     }
 
+                await self.refreshProfilesQuietly()
+
+    /// Pick up changes made with Fn shortcuts on the keyboard itself (read-only, skipped while busy).
+    private func refreshProfilesQuietly() async {
+        guard pendingChanges.isEmpty, activity == nil, screenProgress == nil else { return }
+        for kb in keyboards {
+            if let p = try? await kb.device.profile() { kb.profile = p; kb.profileFetchedAt = Date() }
+        }
+    }
 }
