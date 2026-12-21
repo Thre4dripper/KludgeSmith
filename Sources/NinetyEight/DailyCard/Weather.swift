@@ -114,3 +114,39 @@ enum WeatherService {
     }
 }
 
+/// Moon phase from the date alone (synodic month from a known new moon).
+enum Moon {
+    static func phase(_ date: Date) -> Double {
+        let ref = Date(timeIntervalSince1970: 947_182_440) // 2000-01-06 18:14 UTC new moon
+        let days = date.timeIntervalSince(ref) / 86_400
+        let p = (days / 29.530_588_853).truncatingRemainder(dividingBy: 1)
+        return p < 0 ? p + 1 : p
+    }
+
+    static func name(_ p: Double) -> String {
+        switch p {
+        case ..<0.03, 0.97...: "New moon"
+        case ..<0.22: "Waxing crescent"
+        case ..<0.28: "First quarter"
+        case ..<0.47: "Waxing gibbous"
+        case ..<0.53: "Full moon"
+        case ..<0.72: "Waning gibbous"
+        case ..<0.78: "Last quarter"
+        default: "Waning crescent"
+        }
+    }
+
+    static func symbol(_ p: Double) -> String {
+        switch p {
+        case ..<0.03, 0.97...: "moonphase.new.moon"
+        case ..<0.22: "moonphase.waxing.crescent"
+        case ..<0.28: "moonphase.first.quarter"
+        case ..<0.47: "moonphase.waxing.gibbous"
+        case ..<0.53: "moonphase.full.moon"
+        case ..<0.72: "moonphase.waning.gibbous"
+        case ..<0.78: "moonphase.last.quarter"
+        default: "moonphase.waning.crescent"
+        }
+    }
+}
+
