@@ -201,6 +201,18 @@ final class ProEffects {
                 out[k.index] = pal(barHue) * (edge * (0.45 + 0.55 * min(1, energy * 1.6)))
             }
 
+        case .bpmStrobe:
+            // beat-locked strobe envelope (bright on the beat, decaying across it). Reduce flashing:
+            // only beats 1 and 3 ("*.*." mask), softer depth, and never a saturated red.
+            let o = f.bpm > 0 ? f.phase : fallbackPhase(time)
+            let env = pow(1 - o, 3)
+            let onBeat = !s.reduceFlashing || f.beatInBar % 2 == 0
+            let depth = s.reduceFlashing ? 0.6 : 1.0
+            let b = onBeat ? (1 - depth) + depth * env : (1 - depth)
+            var c = pal(Double(f.beatInBar) / 4)
+            if s.reduceFlashing { c = unRed(c) }
+            for k in keys { out[k.index] = c * b }
+
         default:
             return nil
         }
