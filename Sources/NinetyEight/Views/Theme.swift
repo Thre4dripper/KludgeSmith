@@ -272,3 +272,18 @@ struct LevelPicker: View {
         .opacity(enabled ? 1 : 0.45)
     }
 }
+
+struct BannerView: View {
+    let banner: AppModel.Banner
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: banner.kind == .error ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(banner.kind == .error ? Color.orange : Color.green)
+            Text(banner.text).font(.callout)
+        }
+        .padding(.horizontal, 18).padding(.vertical, 11)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.stroke))
+        .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
+    }
+}
