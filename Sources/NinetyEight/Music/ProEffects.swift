@@ -35,6 +35,8 @@ final class ProEffects {
     private var sparks: [Int: Double] = [:]
     private var powerBass = 0.0
     private var waterfall: [(hue: Double, rows: [Double])] = []
+    private var barHue = 0.0
+    private var lastBarBeat = -1
     private var rng = SystemRandomNumberGenerator()
 
 
@@ -182,6 +184,21 @@ final class ProEffects {
                 let w = waterfall[i]
                 let v = w.rows[5 - k.row]
                 out[k.index] = pal(w.hue) * (0.04 + pow(v, 1.2) * 0.96)
+            }
+
+        case .bpmBar:
+            // a bar wipes in on one beat and out on the next, hue steps every two beats (LedFx "BPM bar")
+            let o = f.bpm > 0 ? f.phase : fallbackPhase(time)
+            if f.beatCount != lastBarBeat {
+                if f.beatCount % 2 == 0 { barHue = (barHue + 0.125).truncatingRemainder(dividingBy: 1) }
+                lastBarBeat = f.beatCount
+            }
+            let x = 1 - pow(1 - o, 2)
+            let energy = Double(f.lows + f.mids + f.highs) / 3
+            for k in keys {
+                let lit = f.beatCount % 2 == 0 ? k.nx <= x : k.nx > x
+                let edge = lit ? 1.0 : 0.08
+                out[k.index] = pal(barHue) * (edge * (0.45 + 0.55 * min(1, energy * 1.6)))
             }
 
         default:
