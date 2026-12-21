@@ -33,6 +33,7 @@ enum DevFlags {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if CommandLine.arguments.contains("--music-selftest") { Snapshotter.musicSelfTest(); exit(0) }
         if CommandLine.arguments.contains("--repro-hang") {
             Task { @MainActor in await Snapshotter.reproHang() }
         }
@@ -210,6 +211,117 @@ enum Snapshotter {
 
     private static var windows: [NSWindow] = []
 
+
+    /// `--music-selftest`: feed synthetic audio through the analyser + visualiser and print results.
+    static func musicSelfTest() {
+        let a = Analyzer(), v = MusicVisualizer(), sr = 48_000.0
+        func feed(_ f: (Double) -> Double, seconds: Double, label: String) {
+            var t = 0.0
+            var beats = 0
+            for _ in 0..<Int(seconds * 30) {
+                let block = (0..<1600).map { _ -> Float in defer { t += 1 / sr }; return Float(f(t)) }
+                a.push(block, sampleRate: sr)
+                a.analyze(sensitivity: 1, smoothing: 0.6)
+                if a.beat { beats += 1 }
+            }
+            let peakBand = a.levels.indices.max { a.levels[$0] < a.levels[$1] } ?? -1
+            let frame = v.frame(MusicSettings(), MusicVisualizer.Input(a.frame), time: t)
+            let lit = frame.colours.filter { (c: RGB) -> Bool in Int(c.r) + Int(c.g) + Int(c.b) > 120 }.count
+            print(String(format: "%@: loudest band %d, bass %.2f, beats %d, lit keys %d, levels %@", label, peakBand, a.bass, beats, lit,
+                         a.levels.map { String(format: "%.1f", $0) }.joined(separator: " ")))
+        }
+        feed({ sin(2 * .pi * 60 * $0) * 0.5 }, seconds: 2, label: "60 Hz tone ")
+        feed({ sin(2 * .pi * 1000 * $0) * 0.5 }, seconds: 2, label: "1 kHz tone ")
+        feed({ sin(2 * .pi * 8000 * $0) * 0.5 }, seconds: 2, label: "8 kHz tone ")
+        feed({ t in let ph = t.truncatingRemainder(dividingBy: 0.5); return sin(2 * .pi * 55 * t) * exp(-ph * 14) * 0.9 }, seconds: 4, label: "kick 120bpm")
+        feed({ _ in 0 }, seconds: 2, label: "silence    ")
+        // Board coverage per mode on a synthetic "song"
+        func song(_ t: Double) -> Double {
+            let beat = t.truncatingRemainder(dividingBy: 0.5), bar = t.truncatingRemainder(dividingBy: 1.0)
+            var x = sin(2 * .pi * 55 * t) * exp(-beat * 12) * 0.8                       // kick
+            x += sin(2 * .pi * 110 * t) * 0.15                                            // bass line
+            x += (sin(2 * .pi * 440 * t) + sin(2 * .pi * 554 * t) + sin(2 * .pi * 659 * t)) * 0.05   // chord
+            let hat = (t * 8).truncatingRemainder(dividingBy: 1)
+            x += (sin(2 * .pi * 9000 * t) + sin(2 * .pi * 11_500 * t)) * exp(-hat * 20) * 0.06  // hi-hats
+            if bar > 0.5 { x += Double.random(in: -1...1) * exp(-(bar - 0.5) * 18) * 0.2 }   // snare
+            return x
+        }
+        let keyCount = KeyLayout.s98.keys.count
+        for mode in MusicSettings.Mode.allCases {
+            let a = Analyzer(), v = MusicVisualizer(); var t = 0.0
+            var settings = MusicSettings(); settings.mode = mode
+            var litSum = 0.0, frames = 0, colsUsed = Set<Int>(), brightSum = 0.0, brightN = 0
+            for i in 0..<240 {
+                let block = (0..<1600).map { _ -> Float in defer { t += 1 / sr }; return Float(song(t)) }
+                a.push(block, sampleRate: sr); a.analyze(sensitivity: 1, smoothing: 0.65)
+                let f = v.frame(settings, MusicVisualizer.Input(a.frame), time: t)
+                guard i >= 90 else { continue }
+                var lit = 0
+                for k in KeyLayout.s98.keys {
+                    let c = f[k.index]
+                    let bright: UInt8 = max(c.r, max(c.g, c.b))
+                    if bright > 25 { brightSum += Double(bright) / 255; brightN += 1 }
+                    if bright > 90 {
+                        lit += 1
+                        let b = KeyLayout.s98.bounds
+                        let col: Int = min(20, Int((k.x - b.minX) / b.width * 21))
+                        colsUsed.insert(col)
+                    }
+                }
+                litSum += Double(lit) / Double(keyCount); frames += 1
+            }
+            print(String(format: "coverage %-12@ avg lit %3.0f%%  columns used %2d/21  brightness of lit keys %3.0f%%", mode.rawValue as NSString,
+                         litSum / Double(frames) * 100, colsUsed.count, brightN > 0 ? brightSum / Double(brightN) * 100 : 0))
+        }
+        // Stereo: sound only in the LEFT channel
+        do {
+            let l = Analyzer(), r = Analyzer(), m = Analyzer(), v = MusicVisualizer(); var t = 0.0
+            var settings = MusicSettings(); settings.mode = .spectrum; settings.stereo = true; settings.colorShift = false
+            var f = PerKeyColors(fill: .black)
+            for _ in 0..<120 {
+                let left = (0..<1600).map { _ -> Float in defer { t += 1 / sr }; return Float(song(t)) }
+                let right = [Float](repeating: 0, count: 1600)
+                l.push(left, sampleRate: sr); r.push(right, sampleRate: sr)
+                m.push(zip(left, right).map { ($0 + $1) / 2 }, sampleRate: sr)
+                for a in [l, r, m] { a.analyze(sensitivity: 1, smoothing: 0.65) }
+                f = v.frame(settings, MusicVisualizer.Input(m.frame, left: l.frame, right: r.frame), time: t)
+            }
+            var litL = 0, litR = 0
+            let b = KeyLayout.s98.bounds
+            for k in KeyLayout.s98.keys {
+                let c = f[k.index]
+                guard max(c.r, max(c.g, c.b)) > 90 else { continue }
+                if (k.x + k.w / 2 - b.minX) / b.width < 0.5 { litL += 1 } else { litR += 1 }
+            }
+            print("stereo left-only: lit keys left half \(litL), right half \(litR)")
+        }
+        // Pulse contrast with colour shift off/on: spread of whole-board brightness over time
+        for shift in [false, true] {
+            let a = Analyzer(), v = MusicVisualizer(); var t = 0.0
+            var settings = MusicSettings(); settings.mode = .pulse; settings.colorShift = shift; settings.stereo = false
+            var means = [Double]()
+            for i in 0..<240 {
+                let block = (0..<1600).map { _ -> Float in defer { t += 1 / sr }; return Float(song(t)) }
+                a.push(block, sampleRate: sr); a.analyze(sensitivity: 1, smoothing: 0.65)
+                let f = v.frame(settings, MusicVisualizer.Input(a.frame), time: t)
+                if i >= 120 {
+                    let total = f.colours.reduce(0.0) { (acc: Double, c: RGB) -> Double in acc + Double(max(c.r, max(c.g, c.b))) }
+                    means.append(total / Double(f.colours.count) / 255)
+                }
+            }
+            let lo = means.min() ?? 0, hi = means.max() ?? 0
+            print(String(format: "pulse colourShift=%@: board brightness swings %.0f%% → %.0f%% (contrast %.0f points)", shift ? "on " : "off", lo * 100, hi * 100, (hi - lo) * 100))
+        }
+        // bass trace for a kick on a fresh analyser
+        let b = Analyzer(); var t = 0.0; var trace = [String]()
+        for i in 0..<60 {
+            let block = (0..<1600).map { _ -> Float in defer { t += 1 / sr }
+                let ph = t.truncatingRemainder(dividingBy: 0.5); return Float(sin(2 * .pi * 55 * t) * exp(-ph * 14) * 0.9) }
+            b.push(block, sampleRate: sr); b.analyze(sensitivity: 1, smoothing: 0.6)
+            if i < 40 { trace.append(String(format: "%.2f%@", b.bass, b.beat ? "*" : "")) }
+        }
+        print("kick trace:", trace.joined(separator: " "))
+    }
 
     /// Per-Key page, scrolled to the bottom, then switch pages repeatedly; report the longest
     /// main-thread stall. A hang shows up as the process never printing a result.
