@@ -150,3 +150,20 @@ enum Moon {
     }
 }
 
+/// Short original lines, one per day.
+enum DailyLine {
+    static let lines = [
+        "Small steps still count.", "Make it work, then make it nice.", "Ship something today.", "Rest is part of the work.",
+        "Be kind to future you.", "One thing at a time.", "Curiosity over certainty.", "Done beats perfect.",
+        "Drink some water.", "Leave it better than you found it.", "Ask the obvious question.", "Focus is a superpower.",
+        "Today is a good day to learn.", "Start before you're ready.", "Measure twice, type once.", "Breathe. Then decide.",
+        "Less, but better.", "Write it down.", "Progress over pressure.", "Make room for play.",
+        "Stay hungry, stay kind.", "Clarity comes from doing.", "Protect your mornings.", "Keep the streak alive.",
+        "Simple is hard. Do it anyway.", "Your future self is watching.", "Build the thing you want.", "Good things take reps.",
+        "Take the scenic route.", "Celebrate the small wins.", "Close the loop.", "Be the calm in the room.",
+    ]
+    static func forDay(_ date: Date) -> String {
+        let d = Calendar.current.ordinality(of: .day, in: .year, for: date) ?? 1
+        return lines[(d - 1) % lines.count]
+    }
+}
