@@ -2,6 +2,15 @@ import Foundation
 import SwiftUI
 import S98Kit
 
+/// A microphone placed on a key.
+struct MicPlacement: Codable, Equatable, Identifiable {
+    var uid: String
+    var name: String
+    var keyIndex: Int
+    var enabled = true
+    var id: String { uid }
+}
+
 struct MusicSettings: Codable, Equatable {
     enum Mode: String, Codable, CaseIterable, Identifiable {
         case autoShow = "Auto Show", energy = "Energy", scroll = "Scroll", power = "Power", rain = "Rain", stars = "Stars",
@@ -108,6 +117,8 @@ struct MusicSettings: Codable, Equatable {
     var smoothing: Double = 0.65
     /// Left speaker drives the left half of the keyboard, right speaker the right half.
     var stereo = true
+    /// Microphones placed on keys ("Mics on keyboard" source).
+    var mics: [MicPlacement] = []
     // Effects applied on top of every mode
     var colorShift = true
     var shiftSpeed: Double = 0.35          // 0…1
@@ -144,8 +155,47 @@ struct MusicSettings: Codable, Equatable {
     }
 }
 
+/// Loudness and brightness of one microphone, updated from its audio thread.
+final class VoiceMeter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var rms: Float = 0
+    private var zcr: Float = 0
+    private var peak: Float = 0.01
+    private var avg: Float = 0
+    private(set) var level: Float = 0
+    private(set) var pitch: Float = 0       // 0 = low/dark voice, 1 = bright/hissy
+    private(set) var onset = false
+
+    func push(_ s: [Float]) {
+        guard !s.isEmpty else { return }
+        var sum: Float = 0, crossings = 0
+        for i in 0..<s.count {
+            sum += s[i] * s[i]
+            if i > 0, (s[i] >= 0) != (s[i - 1] >= 0) { crossings += 1 }
+        }
+        lock.lock()
+        rms = max(rms * 0.5, sqrt(sum / Float(s.count)))
+        zcr = Float(crossings) / Float(s.count)
+        lock.unlock()
+    }
+
+    /// Call once per frame.
+    func update(sensitivity: Float) {
+        lock.lock(); let r = rms, z = zcr; rms *= 0.6; lock.unlock()
+        peak = max(r, peak * 0.996, 0.003)
+        let db = 20 * log10(max(r, 1e-7) / peak)
+        let range: Float = 30 / max(0.4, sensitivity)
+        let target = r < 0.0008 ? 0 : max(0, min(1, (db + range) / range))   // noise gate
+        level = target > level ? level + (target - level) * 0.7 : level * 0.82
+        pitch = pitch * 0.8 + min(1, z * 6) * 0.2
+        onset = level > 0.35 && level > avg + 0.22
+        avg = avg * 0.9 + level * 0.1
+    }
+}
+
 /// Turns band levels into per-key colours. Stateful (peaks, history, sparks), called ~30×/s.
 final class MusicVisualizer {
+    struct Voice { let nx: Double; let ny: Double; let level: Double; let pitch: Double; let onset: Bool }
     struct Input {
         var levels: [Float]
         var left: [Float]? = nil          // per-band levels per channel when stereo
@@ -156,6 +206,7 @@ final class MusicVisualizer {
         var beat = false
         var beatL = false
         var beatR = false
+        var voices: [Voice] = []
 
         init(levels: [Float], left: [Float]? = nil, right: [Float]? = nil, bass: Float = 0, bassL: Float = 0, bassR: Float = 0,
              beat: Bool = false, beatL: Bool = false, beatR: Bool = false, voices: [Voice] = []) {
@@ -312,6 +363,27 @@ final class MusicVisualizer {
             sparks[k.index] = (time, Double.random(in: 0...1, using: &rng))
         }
         sparks = sparks.filter { time - $0.value.born < 0.5 }
+
+        // Voice-only rendering ("Mics on keyboard"): glow and ripples from each placed mic.
+        if s.source == .mics {
+            for k in keys {
+                var best = RGB.black
+                var bestV = 0.0
+                for v in inp.voices {
+                    let d = hypot(k.nx - v.nx, (k.ny - v.ny) * 0.55)
+                    let glow = v.level * exp(-pow(d / (0.06 + v.level * 0.32), 2))
+                    if glow > bestV { bestV = glow; best = s.colour(v.pitch) }
+                }
+                for r in ripples {
+                    let radius = (time - r.start) * 0.9
+                    let d = hypot(k.nx - r.x, (k.ny - r.y) * 0.55)
+                    let w = exp(-pow((d - radius) / 0.05, 2)) * max(0, 1 - (time - r.start) / 1.4)
+                    if w > bestV { bestV = w; best = LightLayer.mix(s.colour(r.hue), .white, 0.3) }
+                }
+                out[k.index] = scaled(best, max(0.03, bestV))
+            }
+            return out
+        }
 
         for k in keys {
             let up = 1 - k.ny                     // 0 = bottom row, 1 = top row

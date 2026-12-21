@@ -167,6 +167,60 @@ struct MusicView: View {
         .onAppear { inputs = InputDevice.all() }
     }
 
+    // MARK: Mics
+
+    private func micsCard(_ s: MusicSettings) -> some View {
+        Card("Microphones on the keyboard", symbol: "mic.fill",
+             trailing: AnyView(Button { inputs = InputDevice.all() } label: { Label("Refresh", systemImage: "arrow.clockwise") }.buttonStyle(.pill))) {
+            if inputs.isEmpty {
+                Text("No microphones found.").font(.callout).foregroundStyle(.secondary)
+            }
+            ForEach(inputs) { d in
+                let placement = s.mics.first { $0.uid == d.uid }
+                HStack(spacing: 12) {
+                    IconBadge(symbol: d.name.localizedCaseInsensitiveContains("airpods") ? "airpods" : "mic.fill", size: 30)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(d.name).font(.callout.weight(.medium))
+                        Text(placement.map { "On key \(KeyLayout.s98.key(at: $0.keyIndex)?.label ?? "?")" } ?? "Not on the keyboard")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    LevelMeter(level: model.music.micLevels[d.uid] ?? 0).frame(width: 120, height: 8)
+                    Button(placing == d.uid ? "Cancel" : "Place…") { placing = placing == d.uid ? nil : d.uid }
+                        .buttonStyle(PillButtonStyle(kind: placing == d.uid ? .primary : .secondary))
+                    Toggle("", isOn: Binding(get: { placement?.enabled ?? false }, set: { on in setMic(d, enabled: on) }))
+                        .toggleStyle(.switch).labelsHidden()
+                }
+                .padding(.vertical, 2)
+            }
+            Text("Your MacBook's built-in mic array counts as one microphone (macOS combines it). Add AirPods, USB or iPhone mics to light several spots.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func setMic(_ d: InputDevice, enabled: Bool) {
+        var mics = model.config.music.mics
+        if let i = mics.firstIndex(where: { $0.uid == d.uid }) {
+            mics[i].enabled = enabled
+        } else if enabled {
+            // default spot: spread new mics across the board
+            let spots = [33, 75, 9, 106, 52]          // G, numpad-ish right, A, right side, middle bottom
+            mics.append(MicPlacement(uid: d.uid, name: d.name, keyIndex: spots[min(mics.count, spots.count - 1)]))
+        }
+        model.config.music.mics = mics
+    }
+
+    private func place(_ key: KeyCap) {
+        if placing == "speaker.L" { model.config.music.speakerL = key.index; placing = nil; return }
+        if placing == "speaker.R" { model.config.music.speakerR = key.index; placing = nil; return }
+        guard let uid = placing, let d = inputs.first(where: { $0.uid == uid }) else { return }
+        var mics = model.config.music.mics
+        if let i = mics.firstIndex(where: { $0.uid == uid }) { mics[i].keyIndex = key.index; mics[i].enabled = true }
+        else { mics.append(MicPlacement(uid: uid, name: d.name, keyIndex: key.index)) }
+        model.config.music.mics = mics
+        placing = nil
+    }
+
     // MARK: Shared controls
 
     private func sourceSymbol(_ s: AudioCapture.Source) -> String {
@@ -243,6 +297,18 @@ struct BalanceMeter: View {
             }
             .frame(height: 12)
             Text("R").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct LevelMeter: View {
+    let level: Float
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.08))
+                Capsule().fill(Theme.gradient).frame(width: g.size.width * CGFloat(max(0, min(1, level))))
+            }
         }
     }
 }
