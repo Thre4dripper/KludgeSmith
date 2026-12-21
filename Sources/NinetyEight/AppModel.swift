@@ -115,6 +115,7 @@ final class AppModel {
     func start() {
         guard !started else { return }
         started = true
+        StallWatchdog.shared.start()
         hub.onChange = { [weak self] in Task { @MainActor in self?.hubChanged() } }
         hub.start()
         // Keep the clock ticking while the app sits in the background (no App Nap).
