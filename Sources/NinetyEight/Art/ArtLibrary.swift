@@ -35,6 +35,19 @@ enum ArtLibrary {
         add("Ice Giant", .space, ms: 4000, Gen.planet(0x7fe3ff, 0x1d4f8a, ring: 0xcfefff))
         add("Violet World", .space, ms: 4000, Gen.planet(0xc29bff, 0x3b1a6e, ring: 0xffc6ff))
 
+        // Nature
+        add("Aurora Borealis", .nature, ms: 4000, Gen.aurora([0.38, 0.45, 0.52]))
+        add("Aurora Rose", .nature, ms: 4000, Gen.aurora([0.85, 0.75, 0.55]))
+        add("Aurora Ember", .nature, ms: 4000, Gen.aurora([0.02, 0.08, 0.95]))
+        add("Ocean Sunset", .nature, ms: 3000, Gen.ocean(sky: [0x2b1055, 0xd53369, 0xffb347], sea: [0x5b2a6e, 0x3a1f5c, 0x211340, 0x120a26], sun: 0xffd27a))
+        add("Ocean Day", .nature, ms: 3000, Gen.ocean(sky: [0x56ccf2, 0xbde9ff], sea: [0x2f80ed, 0x1c64c4, 0x124a96, 0x0a2f63], sun: 0xfff6c2))
+        add("Campfire", .nature, ms: 1800, Gen.fire(blue: false))
+        add("Blue Flame", .nature, ms: 1800, Gen.fire(blue: true))
+        add("Rainy Night", .nature, ms: 2000, Gen.rain(text: nil, lightning: false))
+        add("Cozy Rain", .nature, ms: 2000, Gen.rain(text: "COZY", lightning: false))
+        add("Thunderstorm", .nature, ms: 3000, Gen.rain(text: nil, lightning: true))
+        add("Sakura", .nature, ms: 4000, Gen.sakura())
+
         // Abstract
         let plasmas: [(String, (Double, Double, Double))] = [("Plasma Classic", (0, 0.33, 0.67)), ("Plasma Fire", (0, 0.1, 0.2)),
                                                             ("Plasma Ocean", (0.5, 0.6, 0.7)), ("Plasma Candy", (0.8, 0.9, 0.3)),

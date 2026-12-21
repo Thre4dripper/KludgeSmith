@@ -356,4 +356,153 @@ enum Gen {
         }
     }
 
+    // MARK: Nature & weather
+
+    static func aurora(_ hues: [Double]) -> Draw {
+        var rng = SeededRandom(33)
+        let stars = (0..<60).map { _ in (rng.range(0, 320), rng.range(0, 110), rng.next()) }
+        return { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x020514), Art.c(0x061a2a)])
+            for (x, y, ph) in stars {
+                Art.glowDot(ctx, CGPoint(x: x, y: y), 0.8, Art.c(0xffffff, CGFloat(0.3 + 0.7 * abs(sin((t + ph) * tau)))))
+            }
+            ctx.saveGState(); ctx.setBlendMode(.screen)
+            for (i, h) in hues.enumerated() {
+                let base = 60 + Double(i) * 16
+                let path = CGMutablePath()
+                path.move(to: CGPoint(x: 0, y: H))
+                for xi in stride(from: 0, through: 320, by: 4) {
+                    let x = Double(xi)
+                    let y = base + 18 * sin(x / 45 + t * tau + Double(i)) + 9 * sin(x / 19 - t * tau * 2)
+                    path.addLine(to: CGPoint(x: x, y: y))
+                }
+                path.addLine(to: CGPoint(x: W, y: H)); path.closeSubpath()
+                ctx.saveGState(); ctx.addPath(path); ctx.clip()
+                Art.vGradient(ctx, [Art.hsb(h, 0.8, 1, 0.55), Art.hsb(h, 0.8, 1, 0)], from: CGFloat(base - 20), to: CGFloat(base + 70))
+                ctx.restoreGState()
+            }
+            ctx.restoreGState()
+            ctx.setFillColor(Art.c(0x01040a))
+            let hills = CGMutablePath(); hills.move(to: CGPoint(x: 0, y: H))
+            for xi in stride(from: 0, through: 320, by: 8) { hills.addLine(to: CGPoint(x: Double(xi), y: 150 + 10 * sin(Double(xi) / 30))) }
+            hills.addLine(to: CGPoint(x: W, y: H)); ctx.addPath(hills); ctx.fillPath()
+        }
+    }
+
+    static func ocean(sky: [UInt32], sea: [UInt32], sun: UInt32) -> Draw {
+        { ctx, t in
+            Art.vGradient(ctx, sky.map { Art.c($0) }, from: 0, to: 100)
+            Art.radialGlow(ctx, CGPoint(x: 230, y: 78), 70, Art.c(sun, 0.5))
+            Art.glowDot(ctx, CGPoint(x: 230, y: 78), 20, Art.c(sun), glow: 20)
+            for (i, col) in sea.enumerated() {
+                let base = 92 + Double(i) * 18
+                let path = CGMutablePath(); path.move(to: CGPoint(x: 0, y: H))
+                for xi in stride(from: 0, through: 320, by: 4) {
+                    let x = Double(xi)
+                    path.addLine(to: CGPoint(x: x, y: base + 5 * sin(x / (28 + Double(i) * 6) + t * tau * Double(i + 1) * (i % 2 == 0 ? 1 : -1))))
+                }
+                path.addLine(to: CGPoint(x: W, y: H)); path.closeSubpath()
+                ctx.addPath(path); ctx.setFillColor(Art.c(col)); ctx.fillPath()
+            }
+        }
+    }
+
+    static func fire(blue: Bool) -> Draw {
+        { ctx, t in
+            let p = t * tau
+            Art.pixels(ctx, step: 2) { x, y in
+                let h = 1 - y / 172
+                var v = sin(x / 9 + sin(y / 13 + p * 2) * 2 + p) * 0.5 + sin(x / 23 - p) * 0.3 + sin((x + y) / 17 + p * 3) * 0.2
+                v = (v + 1) / 2
+                let i = max(0, min(1, (1 - h * 1.25) * 1.2 + (v - 0.5) * 0.9 - 0.25))
+                if blue { return (i * i * 0.6, i * 0.7 + i * i * 0.2, 0.25 + i) }
+                return (min(1, i * 1.6), i * i * 1.1, i * i * i * 0.8)
+            }
+        }
+    }
+
+    static func snow(text: String?, bg: [UInt32]) -> Draw {
+        var rng = SeededRandom(41)
+        let flakes = (0..<110).map { _ in (rng.range(0, 320), rng.next(), Double(Int(rng.range(1, 3))), rng.range(0.6, 2.4), rng.next()) }
+        return { ctx, t in
+            Art.vGradient(ctx, bg.map { Art.c($0) })
+            ctx.setFillColor(Art.c(0xe8f0ff, 0.9))
+            ctx.fillEllipse(in: CGRect(x: -40, y: 150, width: 220, height: 60))
+            ctx.fillEllipse(in: CGRect(x: 140, y: 156, width: 240, height: 60))
+            if let text {
+                Art.text(ctx, text, size: 30, color: Art.c(0xffffff), at: CGPoint(x: W / 2, y: H / 2 - 6), glow: Art.c(0x9fd3ff), glowRadius: 12)
+            }
+            for (x, y0, speed, r, ph) in flakes {
+                let y = ((y0 + t * speed).truncatingRemainder(dividingBy: 1)) * 190 - 10
+                let xx = x + 8 * sin((t + ph) * tau)
+                Art.glowDot(ctx, CGPoint(x: xx, y: y), CGFloat(r), Art.c(0xffffff, 0.9), glow: 3)
+            }
+        }
+    }
+
+    static func rain(text: String?, lightning: Bool) -> Draw {
+        var rng = SeededRandom(51)
+        let drops = (0..<150).map { _ in (rng.range(0, 360), rng.next(), Double(Int(rng.range(2, 4))), rng.range(8, 18)) }
+        let beads = (0..<40).map { _ in (rng.range(0, 320), rng.range(0, 172), rng.range(1, 3.5)) }
+        return { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x0c1420), Art.c(0x1b2838)])
+            if lightning, t > 0.48, t < 0.56 {
+                Art.fill(ctx, Art.c(0xdde6ff, 0.55))
+                ctx.setStrokeColor(Art.c(0xffffff)); ctx.setLineWidth(2)
+                ctx.move(to: CGPoint(x: 210, y: 0)); ctx.addLine(to: CGPoint(x: 196, y: 40)); ctx.addLine(to: CGPoint(x: 214, y: 46))
+                ctx.addLine(to: CGPoint(x: 190, y: 100)); ctx.strokePath()
+            }
+            if let text {
+                Art.text(ctx, text, size: 34, color: Art.c(0xfff1d6), at: CGPoint(x: W / 2, y: H / 2), glow: Art.c(0xffb347), glowRadius: 14)
+            }
+            ctx.setLineCap(.round)
+            for (x, y0, speed, len) in drops {
+                let y = ((y0 + t * speed).truncatingRemainder(dividingBy: 1)) * 200 - 20
+                ctx.setStrokeColor(Art.c(0xaecbff, 0.45)); ctx.setLineWidth(1)
+                ctx.move(to: CGPoint(x: x - y * 0.2, y: y)); ctx.addLine(to: CGPoint(x: x - y * 0.2 - len * 0.2, y: y - len)); ctx.strokePath()
+            }
+            for (x, y, r) in beads { Art.glowDot(ctx, CGPoint(x: x, y: y), CGFloat(r), Art.c(0xcfe0ff, 0.35)) }
+        }
+    }
+
+    static func fireworks(text: String?) -> Draw {
+        var rng = SeededRandom(61)
+        let bursts = (0..<6).map { _ in (rng.range(50, 270), rng.range(30, 90), rng.next(), rng.next()) }
+        return { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x02010a), Art.c(0x120a2a)])
+            for (bx, by, start, hue) in bursts {
+                var age = t - start; if age < 0 { age += 1 }
+                guard age < 0.6 else { continue }
+                let f = age / 0.6
+                for k in 0..<36 {
+                    let a = Double(k) / 36 * tau
+                    let r = 60 * (1 - pow(1 - f, 2))
+                    let p = CGPoint(x: bx + cos(a) * r, y: by + sin(a) * r + f * f * 28)
+                    Art.glowDot(ctx, p, CGFloat(1.8 * (1 - f) + 0.6), Art.hsb(hue + Double(k % 3) * 0.04, 0.8, 1, CGFloat(1 - f)), glow: 6)
+                }
+            }
+            if let text {
+                Art.text(ctx, text, size: 30, color: Art.c(0xffffff), at: CGPoint(x: W / 2, y: 140), glow: Art.c(0xffd36e), glowRadius: 12)
+            }
+        }
+    }
+
+    static func sakura() -> Draw {
+        var rng = SeededRandom(71)
+        let petals = (0..<60).map { _ in (rng.range(-20, 340), rng.next(), Double(Int(rng.range(1, 3))), rng.next(), rng.range(3, 6)) }
+        return { ctx, t in
+            Art.vGradient(ctx, [Art.c(0xffe3ee), Art.c(0xfbd1e1), Art.c(0xc9b6ff)])
+            Art.text(ctx, "春", size: 70, weight: .bold, design: .serif, color: Art.c(0xffffff, 0.55), at: CGPoint(x: W / 2, y: H / 2))
+            for (x, y0, speed, ph, s) in petals {
+                let y = ((y0 + t * speed).truncatingRemainder(dividingBy: 1)) * 200 - 14
+                let xx = x + 14 * sin((t * 2 + ph) * tau) - y * 0.15
+                ctx.saveGState()
+                ctx.translateBy(x: xx, y: y); ctx.rotate(by: CGFloat((t + ph) * tau))
+                ctx.setFillColor(Art.c(0xff8fb3, 0.9))
+                ctx.fillEllipse(in: CGRect(x: -s, y: -s / 2, width: s * 2, height: s))
+                ctx.restoreGState()
+            }
+        }
+    }
+
 }
