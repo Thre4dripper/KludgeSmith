@@ -9,6 +9,7 @@ struct AnalysisFrame {
     var lows: Float = 0, mids: Float = 0, highs: Float = 0          // band thirds (split at 20 % / 50 %)
     var beatRange: Float = 0, bass: Float = 0, midRange: Float = 0, highRange: Float = 0   // <100 Hz, 100–250, 250–3k, 3–10k
     var volumeBeat = false                                          // LedFx-style "volume beat"
+    var kick = false, snare = false, hat = false                    // drum onsets since the last frame
     var silent = true
 }
 
@@ -56,6 +57,17 @@ final class Analyzer: @unchecked Sendable {
     // events
     private var lowHist: [Float] = []
     private var lastVolumeBeatHop = -1000
+    private var prevLog: [Float] = []
+    private struct Drum {
+        var lo: Double, hi: Double, alpha: Float, delta: Float, gapMs: Double, minRel: Float = 0.12
+        var hist: [Float] = [], runMax: Float = 1e-6, prev: Float = 0, lastHop = -1000
+    }
+    private var kickD = Drum(lo: 30, hi: 120, alpha: 2.2, delta: 0.05, gapMs: 120, minRel: 0.2)
+    private var lowMagHist: [Float] = []
+    private var lowMagMax: Float = 1e-6
+    private var snareComb = Drum(lo: 0, hi: 0, alpha: 1.5, delta: 0, gapMs: 80, minRel: 0.2)
+    private var hatD = Drum(lo: 8000, hi: 15000, alpha: 1.2, delta: 0.02, gapMs: 50)
+
 
     // latches read (and cleared) by snapshot()
     private var latchKick = false, latchSnare = false, latchHat = false, latchVolume = false, latchTempo = false
@@ -101,6 +113,8 @@ final class Analyzer: @unchecked Sendable {
         func mean(_ r: Range<Int>) -> Float { r.isEmpty ? 0 : level[r].reduce(0, +) / Float(r.count) }
         f.lows = mean(0..<a); f.mids = mean(a..<b); f.highs = mean(b..<n)
         f.beatRange = ranges[0]; f.bass = ranges[1]; f.midRange = ranges[2]; f.highRange = ranges[3]
+        f.volumeBeat = latchVolume; f.kick = latchKick; f.snare = latchSnare; f.hat = latchHat; f.tempoBeat = latchTempo
+        latchVolume = false; latchKick = false; latchSnare = false; latchHat = false; latchTempo = false
         f.silent = silent
         frame = f
         return f
@@ -239,6 +253,58 @@ final class Analyzer: @unchecked Sendable {
         }
         lowHist.append(lows); if lowHist.count > span { lowHist.removeFirst() }
 
+        // --- onsets (2048-pt, SuperFlux-style: rise against the max-filtered previous frame)
+        let small = magnitudes(frameSamples(smallN, window: winSmall), fftSmall)
+        let logs = small.map { Foundation.log(1 + 100 * $0) }
+        let binHz = sampleRate / Double(smallN)
+        var bandFlux: (Double, Double) -> Float = { _, _ in 0 }
+        if prevLog.count == logs.count {
+            let prev = prevLog
+            bandFlux = { lo, hi in
+                let i0 = max(1, Int(lo / binHz)), i1 = min(logs.count - 2, Int(hi / binHz))
+                guard i1 >= i0 else { return 0 }
+                var s: Float = 0
+                for i in i0...i1 { s += max(0, logs[i] - max(prev[i - 1], prev[i], prev[i + 1])) }
+                return s / Float(i1 - i0 + 1)
+            }
+            let all = bandFlux(30, 15_000)
+            odf.append(all)
+            let keep = Int(6 * hopRate)
+            if odf.count > keep { odf.removeFirst(odf.count - keep) }
+            // kick: low-band flux, but only when it is shaped like a kick —
+            //  • mostly low (a crash or clap on its own is broadband),
+            //  • a real jump in low-band energy (≥ 1.8× its level over the last ~40 ms; rules out
+            //    two low notes beating against each other),
+            //  • loud enough to matter (≥ 30 % of the loudest low end in the last ~30 s).
+            let kf = bandFlux(kickD.lo, kickD.hi), mf = bandFlux(400, 4000)
+            let k0 = max(1, Int(kickD.lo / binHz)), k1 = max(k0, Int(kickD.hi / binHz))
+            let lowMag = small[k0...k1].reduce(0, +) / Float(k1 - k0 + 1)
+            lowMagMax = max(lowMag, lowMagMax * Float(pow(0.5, 1 / (30 * hopRate))))
+            let recentLow = lowMagHist.min() ?? lowMag
+            lowMagHist.append(lowMag); if lowMagHist.count > 4 { lowMagHist.removeFirst() }
+            let kickShaped = kf > 1.2 * mf && lowMag >= 1.8 * recentLow && lowMag >= 0.3 * lowMagMax
+            fire(&kickD, kickShaped ? kf : 0) { latchKick = true; kickThisBeat = true; onKick() }
+            // snare: geometric mean of body (150–400 Hz) and rattle (2–6 kHz) flux — needs both at once
+            let sl = bandFlux(150, 400), sh = bandFlux(2000, 6000)
+            fire(&snareComb, sqrt(sl * sh)) { latchSnare = true; percThisBeat += 1 }
+            fire(&hatD, bandFlux(hatD.lo, hatD.hi)) { latchHat = true; percThisBeat += 1 }
+        }
+        prevLog = logs
+
+    }
+
+    /// Fire when the (normalised) value rises through δ + α·mean(last 0.4 s), with a minimum gap.
+    private func fire(_ d: inout Drum, _ raw: Float, _ action: () -> Void) {
+        d.runMax = max(raw, d.runMax * Float(pow(0.5, 1 / (6 * hopRate))))     // halves every 6 s
+        let v = raw / max(1e-6, d.runMax)
+        let m = d.hist.isEmpty ? v : d.hist.reduce(0, +) / Float(d.hist.count)
+        let threshold = d.delta + d.alpha * m
+        if !silent, d.prev < threshold, v >= threshold, Double(hopCount - d.lastHop) >= d.gapMs / 1000 * hopRate, v > d.minRel {
+            d.lastHop = hopCount
+            action()
+        }
+        d.prev = v
+        d.hist.append(v); if d.hist.count > Int(0.4 * hopRate) { d.hist.removeFirst() }
     }
 
 }
