@@ -83,6 +83,7 @@ extension RootView {
         case .keymap: KeymapView()
         case .screen: ScreenView()
         case .clock: ClockView()
+        case .keyboard: DeviceView()
         }
     }
 }

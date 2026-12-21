@@ -73,3 +73,69 @@ struct ClockView: View {
     }
 }
 
+// MARK: - Keyboard
+
+struct DeviceView: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirmReset = false
+
+    private let sleepOptions: [(String, Double)] = [("Never", 0), ("1 min", 1), ("3 min", 3), ("5 min", 5),
+                                                     ("10 min", 10), ("15 min", 15), ("30 min", 30)]
+
+    var body: some View {
+        let kb = model.selected
+        VStack(alignment: .leading, spacing: 24) {
+            PageHeader(title: "Keyboard", subtitle: "Behaviour stored on the keyboard itself.")
+
+            HStack(alignment: .top, spacing: 18) {
+                Card("Behaviour", symbol: "slider.horizontal.3") {
+                    SettingRow(symbol: "lock.square", title: "Lock the Windows key", subtitle: "Stops accidental Start-menu presses in games.") {
+                        Toggle("", isOn: Binding(get: { model.profile?.winKeyLock ?? false },
+                                                 set: { v in model.editLighting { $0.winKeyLock = v } }))
+                            .toggleStyle(.switch).labelsHidden()
+                    }
+                    SettingRow(symbol: "arrow.up.arrow.down.square", title: "Swap WASD and arrows", subtitle: "WASD types arrows and arrows type WASD.") {
+                        Toggle("", isOn: Binding(get: { model.profile?.wasdArrowSwap ?? false },
+                                                 set: { v in model.editLighting { $0.wasdArrowSwap = v } }))
+                            .toggleStyle(.switch).labelsHidden()
+                    }
+                    SettingRow(symbol: "moon.zzz", title: "Light sleep", subtitle: "Turn the lighting off after the keyboard is idle.") {
+                        Picker("", selection: Binding(get: { model.profile?.sleepMinutes ?? 5 },
+                                                      set: { v in model.editLighting { $0.sleepMinutes = v } })) {
+                            ForEach(sleepOptions, id: \.1) { Text($0.0).tag($0.1) }
+                        }
+                        .labelsHidden().frame(width: 110)
+                    }
+                }
+                .disabled(model.profile == nil)
+
+                Card("This keyboard", symbol: "info.circle") {
+                    row("Model", kb?.name ?? "—")
+                    row("Firmware", kb?.info?.firmware ?? "—")
+                    row("Connection", kb?.port ?? "—")
+                    row("USB ID", kb.map { String(format: "258a:%04x", $0.model.productID) } ?? "—")
+                    row("ID bytes", kb?.info.map { $0.idBytes.map { String(format: "%02x", $0) }.joined(separator: " ") } ?? "—")
+                    row("Support", kb?.model.verified == true ? "Full" : "Lighting, screen, clock")
+                    Button("Re-read from keyboard") { Task { await model.refresh() } }.buttonStyle(.pill)
+                }
+                .frame(width: 420)
+            }
+
+            Card("Factory reset", symbol: "arrow.counterclockwise",
+                 trailing: AnyView(Button("Factory reset…") { confirmReset = true }.buttonStyle(.pillDestructive))) {
+                Text("Restores the keyboard's own defaults: lighting, key maps and settings. Your app settings (colours, saved key maps) are kept.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        }
+        .confirmationDialog("Reset \(kb?.name ?? "the keyboard") to factory settings?", isPresented: $confirmReset) {
+            Button("Reset keyboard", role: .destructive) { Task { await model.factoryReset() } }
+        } message: {
+            Text("Lighting, key mapping and keyboard settings go back to their defaults.")
+        }
+    }
+
+    func row(_ k: String, _ v: String) -> some View {
+        HStack { Text(k).foregroundStyle(.secondary); Spacer(); Text(v).monospaced().lineLimit(1) }.font(.callout)
+    }
+}
+
