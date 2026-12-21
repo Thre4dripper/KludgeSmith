@@ -166,4 +166,194 @@ enum Gen {
         }
     }
 
+    // MARK: Abstract
+
+    static func plasma(_ d: (Double, Double, Double)) -> Draw {
+        { ctx, t in
+            let p = t * tau
+            Art.pixels(ctx, step: 2) { x, y in
+                var v = sin(x / 17 + p) + sin(y / 9 - p)
+                v += sin((x + y) / 21 + p) + sin(sqrt((x - 160) * (x - 160) + (y - 86) * (y - 86)) / 11 - p)
+                let u = v / 8 + 0.5
+                return (0.5 + 0.5 * cos(tau * (u + d.0)), 0.5 + 0.5 * cos(tau * (u + d.1)), 0.5 + 0.5 * cos(tau * (u + d.2)))
+            }
+        }
+    }
+
+    static func tunnel(_ hueBase: Double, square: Bool) -> Draw {
+        { ctx, t in
+            Art.fill(ctx, Art.c(0x020208))
+            let n = 16
+            ctx.saveGState()
+            for i in (0..<n).reversed() {
+                let z = (Double(i) + t) / Double(n)
+                let r = CGFloat(pow(z, 2.2)) * 230 + 2
+                let col = Art.hsb(hueBase + Double(i) * 0.035, 0.85, 1, CGFloat(0.25 + 0.75 * z))
+                ctx.setStrokeColor(col); ctx.setLineWidth(1 + CGFloat(z) * 4)
+                ctx.setShadow(offset: .zero, blur: 6, color: col)
+                let rect = CGRect(x: W / 2 - r, y: H / 2 - r * 0.62, width: 2 * r, height: 2 * r * 0.62)
+                if square { ctx.stroke(rect) } else { ctx.strokeEllipse(in: rect) }
+            }
+            ctx.restoreGState()
+        }
+    }
+
+    static func spiral(_ hue: Double) -> Draw {
+        { ctx, t in
+            Art.fill(ctx, Art.c(0x05030a))
+            let c = CGPoint(x: W / 2, y: H / 2)
+            for arm in 0..<6 {
+                let path = CGMutablePath()
+                for s in 0...120 {
+                    let r = Double(s) * 1.6
+                    let a = Double(arm) / 6 * tau + r * 0.045 + t * tau
+                    let p = CGPoint(x: c.x + CGFloat(cos(a) * r), y: c.y + CGFloat(sin(a) * r * 0.8))
+                    if s == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                }
+                ctx.addPath(path)
+                let col = Art.hsb(hue + Double(arm) * 0.05)
+                ctx.setStrokeColor(col); ctx.setLineWidth(3)
+                ctx.saveGState(); ctx.setShadow(offset: .zero, blur: 6, color: col); ctx.strokePath(); ctx.restoreGState()
+            }
+        }
+    }
+
+    static func orbit(_ hue: Double) -> Draw {
+        { ctx, t in
+            Art.fill(ctx, Art.c(0x040410))
+            let c = CGPoint(x: W / 2, y: H / 2)
+            Art.glowDot(ctx, c, 9, Art.hsb(hue, 0.5), glow: 18)
+            for ring in 1...5 {
+                let rx = CGFloat(ring) * 28, ry = CGFloat(ring) * 13
+                ctx.setStrokeColor(Art.c(0xffffff, 0.06)); ctx.strokeEllipse(in: CGRect(x: c.x - rx, y: c.y - ry, width: 2 * rx, height: 2 * ry))
+                let speed = Double(6 - ring)
+                for k in 0..<ring {
+                    for trail in 0..<8 {
+                        let a = (t * speed - Double(trail) * 0.012) * tau + Double(k) / Double(ring) * tau
+                        let col = Art.hsb(hue + Double(ring) * 0.08, 0.8, 1, CGFloat(1 - Double(trail) / 8))
+                        Art.glowDot(ctx, CGPoint(x: c.x + rx * CGFloat(cos(a)), y: c.y + ry * CGFloat(sin(a))),
+                                    CGFloat(3 - Double(trail) * 0.3), col, glow: trail == 0 ? 8 : 0)
+                    }
+                }
+            }
+        }
+    }
+
+    static func cube(_ color: UInt32, double: Bool) -> Draw {
+        let v: [(Double, Double, Double)] = [(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)]
+        let edges = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4), (0, 4), (1, 5), (2, 6), (3, 7)]
+        return { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x07071a), Art.c(0x000000)])
+            func drawCube(_ size: Double, _ a: Double, _ b: Double, _ col: CGColor) {
+                let pts = v.map { p -> CGPoint in
+                    var (x, y, z) = (p.0 * size, p.1 * size, p.2 * size)
+                    (x, z) = (x * cos(a) - z * sin(a), x * sin(a) + z * cos(a))
+                    (y, z) = (y * cos(b) - z * sin(b), y * sin(b) + z * cos(b))
+                    let k = 260 / (z + 260)
+                    return CGPoint(x: W / 2 + CGFloat(x * k), y: H / 2 + CGFloat(y * k))
+                }
+                ctx.saveGState()
+                ctx.setStrokeColor(col); ctx.setLineWidth(2)
+                ctx.setShadow(offset: .zero, blur: 8, color: col)
+                for (i, j) in edges { ctx.move(to: pts[i]); ctx.addLine(to: pts[j]) }
+                ctx.strokePath()
+                for p in pts { Art.glowDot(ctx, p, 2.5, col, glow: 6) }
+                ctx.restoreGState()
+            }
+            drawCube(48, t * tau, t * tau * 2, Art.c(color))
+            if double { drawCube(24, -t * tau * 2, t * tau, Art.c(0xffffff, 0.8)) }
+        }
+    }
+
+    static func lava(_ a: UInt32, _ b: UInt32, bg: UInt32) -> Draw {
+        let ca = Art.c(a).components!, cb = Art.c(b).components!, cg = Art.c(bg).components!
+        return { ctx, t in
+            let blobs = (0..<6).map { i -> (Double, Double, Double) in
+                let k = Double(i % 3 + 1)
+                return (160 + 120 * sin(t * tau * k + Double(i) * 1.7),
+                        86 + 60 * sin(t * tau * Double((i + 1) % 2 + 1) + Double(i) * 2.3),
+                        Double(22 + (i * 7) % 18))
+            }
+            Art.pixels(ctx, step: 2) { x, y in
+                var f = 0.0
+                for (bx, by, r) in blobs { f += r * r / ((x - bx) * (x - bx) + (y - by) * (y - by) + 1) }
+                if f > 1 {
+                    let m = min(1, (f - 1) * 0.8), h = y / 172
+                    return (Double(ca[0]) * (1 - h) + Double(cb[0]) * h + m * 0.1,
+                            Double(ca[1]) * (1 - h) + Double(cb[1]) * h + m * 0.1,
+                            Double(ca[2]) * (1 - h) + Double(cb[2]) * h + m * 0.1)
+                }
+                let g = f * 0.35
+                return (Double(cg[0]) + g * Double(ca[0]), Double(cg[1]) + g * Double(ca[1]), Double(cg[2]) + g * Double(ca[2]))
+            }
+        }
+    }
+
+    static func equalizer(_ hueA: Double, _ hueB: Double) -> Draw {
+        var rng = SeededRandom(5)
+        let params = (0..<24).map { _ in (Double(Int(rng.range(1, 4))), rng.next() * tau, Double(Int(rng.range(1, 3)))) }
+        return { ctx, t in
+            Art.fill(ctx, Art.c(0x050508))
+            let bw: CGFloat = 10, gap: CGFloat = 3.2
+            let total = CGFloat(params.count) * (bw + gap) - gap
+            for (i, (k1, ph, k2)) in params.enumerated() {
+                let h = 0.12 + 0.88 * abs(sin(t * tau * k1 + ph) * 0.7 + sin(t * tau * k2 + ph * 2) * 0.3)
+                let segs = Int(h * 14)
+                let x = (W - total) / 2 + CGFloat(i) * (bw + gap)
+                for s in 0..<segs {
+                    let f = Double(s) / 14
+                    let col = Art.hsb(hueA + (hueB - hueA) * f, 0.85, 1)
+                    ctx.setFillColor(col)
+                    ctx.fill(CGRect(x: x, y: H - 14 - CGFloat(s) * 10, width: bw, height: 7))
+                }
+                ctx.setFillColor(Art.c(0xffffff, 0.9))
+                ctx.fill(CGRect(x: x, y: H - 14 - CGFloat(segs + 1) * 10 + 4, width: bw, height: 2))
+            }
+        }
+    }
+
+    static func oscilloscope(_ color: UInt32) -> Draw {
+        { ctx, t in
+            Art.fill(ctx, Art.c(0x020a06))
+            ctx.setStrokeColor(Art.c(color, 0.12)); ctx.setLineWidth(1)
+            for x in stride(from: 0, through: W, by: 32) { ctx.move(to: CGPoint(x: x, y: 0)); ctx.addLine(to: CGPoint(x: x, y: H)) }
+            for y in stride(from: 6, through: H, by: 32) { ctx.move(to: CGPoint(x: 0, y: y)); ctx.addLine(to: CGPoint(x: W, y: y)) }
+            ctx.strokePath()
+            for (k, a) in [(1.0, 1.0), (2.0, 0.5)] {
+                let path = CGMutablePath()
+                for xi in 0...320 {
+                    let x = Double(xi)
+                    let y = 86 + 40 * a * sin(x / 22 * k + t * tau * k) * sin(x / 160 + t * tau) + 8 * sin(x / 5 - t * tau * 3)
+                    if xi == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
+                }
+                ctx.saveGState(); ctx.addPath(path)
+                ctx.setStrokeColor(Art.c(color, CGFloat(a))); ctx.setLineWidth(2)
+                ctx.setShadow(offset: .zero, blur: 8, color: Art.c(color)); ctx.strokePath(); ctx.restoreGState()
+            }
+            Art.scanlines(ctx, alpha: 0.12)
+        }
+    }
+
+    static func gradientBreath(_ a: UInt32, _ b: UInt32, _ c: UInt32) -> Draw {
+        { ctx, t in
+            let ang = t * tau
+            let g = CGGradient(colorsSpace: Art.space, colors: [Art.c(a), Art.c(b), Art.c(c)] as CFArray, locations: [0, 0.5, 1])!
+            let r: CGFloat = 200
+            ctx.drawLinearGradient(g, start: CGPoint(x: W / 2 - r * CGFloat(cos(ang)), y: H / 2 - r * CGFloat(sin(ang))),
+                                   end: CGPoint(x: W / 2 + r * CGFloat(cos(ang)), y: H / 2 + r * CGFloat(sin(ang))), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            Art.radialGlow(ctx, CGPoint(x: W / 2 + 60 * CGFloat(sin(ang)), y: H / 2), 120, CGColor(gray: 1, alpha: 0.12))
+        }
+    }
+
+    static func dots(_ dark: Bool) -> Draw {
+        { ctx, t in
+            Art.fill(ctx, dark ? Art.c(0x0b0b10) : Art.c(0xf4f2ee))
+            for i in 0..<3 {
+                let y = H / 2 - CGFloat(max(0, sin((t - Double(i) * 0.12) * tau))) * 22
+                Art.glowDot(ctx, CGPoint(x: W / 2 + CGFloat(i - 1) * 30, y: y), 9,
+                            dark ? Art.hsb(0.72 + Double(i) * 0.06) : Art.c(0x1d1d24), glow: dark ? 10 : 0)
+            }
+        }
+    }
+
 }

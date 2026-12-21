@@ -35,6 +35,32 @@ enum ArtLibrary {
         add("Ice Giant", .space, ms: 4000, Gen.planet(0x7fe3ff, 0x1d4f8a, ring: 0xcfefff))
         add("Violet World", .space, ms: 4000, Gen.planet(0xc29bff, 0x3b1a6e, ring: 0xffc6ff))
 
+        // Abstract
+        let plasmas: [(String, (Double, Double, Double))] = [("Plasma Classic", (0, 0.33, 0.67)), ("Plasma Fire", (0, 0.1, 0.2)),
+                                                            ("Plasma Ocean", (0.5, 0.6, 0.7)), ("Plasma Candy", (0.8, 0.9, 0.3)),
+                                                            ("Plasma Mint", (0.3, 0.2, 0.4)), ("Plasma Sunset", (0.0, 0.15, 0.4))]
+        for (n, d) in plasmas { add(n, .abstract, ms: 3000, Gen.plasma(d)) }
+        add("Tunnel Neon", .abstract, ms: 1600, Gen.tunnel(0.8, square: false))
+        add("Tunnel Cyan", .abstract, ms: 1600, Gen.tunnel(0.48, square: false))
+        add("Box Tunnel", .abstract, ms: 1600, Gen.tunnel(0.08, square: true))
+        add("Hypno Spiral", .abstract, ms: 3000, Gen.spiral(0.75))
+        add("Citrus Spiral", .abstract, ms: 3000, Gen.spiral(0.1))
+        add("Orbits", .abstract, ms: 6000, Gen.orbit(0.6))
+        add("Solar Orbits", .abstract, ms: 6000, Gen.orbit(0.08))
+        add("Lava Lamp", .abstract, ms: 6000, Gen.lava(0xff5e3a, 0xff2a68, bg: 0x1a0410))
+        add("Lava Ocean", .abstract, ms: 6000, Gen.lava(0x3ad1ff, 0x5b5bff, bg: 0x020a1a))
+        add("Lava Lime", .abstract, ms: 6000, Gen.lava(0xb6ff3a, 0x22d38a, bg: 0x041a0a))
+        add("Wire Cube", .abstract, ms: 4000, Gen.cube(0x00e5ff, double: false))
+        add("Tesseract", .abstract, ms: 4000, Gen.cube(0xff3df2, double: true))
+
+        // Minimal
+        add("Calm Indigo", .minimal, ms: 8000, Gen.gradientBreath(0x1e1b4b, 0x6d28d9, 0x0ea5e9))
+        add("Peach", .minimal, ms: 8000, Gen.gradientBreath(0xffd6a5, 0xffadad, 0xbdb2ff))
+        add("Forest", .minimal, ms: 8000, Gen.gradientBreath(0x052e16, 0x15803d, 0xa3e635))
+        add("Mono", .minimal, ms: 8000, Gen.gradientBreath(0x0a0a0a, 0x3f3f46, 0xd4d4d8))
+        add("Loader Dark", .minimal, ms: 1400, Gen.dots(true))
+        add("Loader Light", .minimal, ms: 1400, Gen.dots(false))
+
         return out
     }
 }
