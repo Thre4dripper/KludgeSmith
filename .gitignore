@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+dist/
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+.DS_Store
+# vendor files used by tools/gen_layout.py stay on your machine
+tools/input/
