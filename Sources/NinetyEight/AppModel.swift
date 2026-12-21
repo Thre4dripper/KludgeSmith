@@ -70,12 +70,28 @@ final class AppModel {
     var lastClockSync: Date? { keyboards.compactMap(\.lastClockSync).max() }
     var selectedVerified: Bool { selected?.model.verified ?? false }
 
+    /// Frames of what's on the keyboard screen now (from the last successful upload).
+    var screenPreview: [CGImage] = []
+    var screenPreviewMs = 200
 
     init() {
         // One-time migration: the first versions stored a flat per-key design.
         if config.layers == nil { config.layers = LayerStack.from(config.perKey) }
+        if let src = ScreenImage.load(ConfigStore.screenPreviewURL) {
+            screenPreview = src.frames
+            screenPreviewMs = max(100, src.durationsMs.first ?? 200)
+        }
     }
 
+    private func rememberScreen(_ images: [CGImage], ms: Int, title: String) {
+        guard !images.isEmpty else { return }
+        screenPreview = images
+        screenPreviewMs = max(100, ms)
+        config.screenTitle = title
+        config.screenUploadedAt = Date()
+        let url = ConfigStore.screenPreviewURL
+        Task.detached(priority: .utility) { _ = ArtRenderer.exportGIF(images, msPerFrame: ms, to: url) }
+    }
 
     private var clockTimer: Timer?
     private var volumeTimer: Timer?
@@ -375,6 +391,7 @@ final class AppModel {
                     Task { @MainActor in if self.screenProgress != nil { self.screenProgress = p } }
                 }
                 onSuccess?()
+                rememberScreen(preview, ms: previewMs, title: label)
                 notify("\(label) uploaded. The keyboard may show “loading” for a moment.")
             } catch is CancellationError {
                 notify("Upload cancelled")

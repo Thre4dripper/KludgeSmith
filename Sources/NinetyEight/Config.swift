@@ -10,6 +10,9 @@ struct Config: Codable, Equatable {
     var layers: LayerStack?
     /// Gamma-correct colours before sending so LEDs match the screen.
     var colorCorrection = true
+    /// What was last uploaded to the keyboard's screen (preview GIF lives next to this file).
+    var screenTitle: String?
+    var screenUploadedAt: Date?
     /// Edited key matrices, keyed "win-0", "mac-1"… Missing = factory default.
     var keymaps: [String: [UInt32]] = [:]
 
@@ -32,6 +35,8 @@ struct Config: Codable, Equatable {
         perKey = (try? c.decodeIfPresent(PerKeyColors.self, forKey: .perKey)) ?? d.perKey
         layers = try? c.decodeIfPresent(LayerStack.self, forKey: .layers)
         colorCorrection = (try? c.decodeIfPresent(Bool.self, forKey: .colorCorrection)) ?? d.colorCorrection
+        screenTitle = try? c.decodeIfPresent(String.self, forKey: .screenTitle)
+        screenUploadedAt = try? c.decodeIfPresent(Date.self, forKey: .screenUploadedAt)
         keymaps = (try? c.decodeIfPresent([String: [UInt32]].self, forKey: .keymaps)) ?? d.keymaps
         clockSync = (try? c.decodeIfPresent(Bool.self, forKey: .clockSync)) ?? d.clockSync
         twelveHour = (try? c.decodeIfPresent(Bool.self, forKey: .twelveHour)) ?? d.twelveHour
@@ -59,6 +64,8 @@ enum ConfigStore {
         guard let data = try? Data(contentsOf: url), let c = try? JSONDecoder().decode(Config.self, from: data) else { return Config() }
         return c
     }
+
+    static var screenPreviewURL: URL { url.deletingLastPathComponent().appendingPathComponent("screen.gif") }
 
     static func save(_ c: Config) {
         let enc = JSONEncoder()
