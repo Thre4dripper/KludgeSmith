@@ -14,6 +14,10 @@ final class Keyboard: Identifiable {
     var info: DeviceInfo?
     var profile: Profile?
     var error: String?
+    /// When `profile` was last read from or written to the keyboard.
+    var profileFetchedAt: Date?
+    /// The colour table this keyboard last received (nil = not sent this session).
+    var sentEffectColors: EffectColorTable?
 
     nonisolated var id: UInt64 { device.id }
     var model: S98Model { device.model }
@@ -68,6 +72,8 @@ final class AppModel {
 
 
     private var permissionTimer: Timer?
+    private var lightingWrite: Task<Void, Never>?
+    private var pendingChanges: [(inout Profile) -> Void] = []
     private var started = false
 
     // MARK: Lifecycle
@@ -125,6 +131,7 @@ final class AppModel {
         do {
             kb.info = try await kb.device.info()
             kb.profile = try await kb.device.profile()
+            kb.profileFetchedAt = Date()
             kb.error = nil
             log.info("\(kb.name, privacy: .public) firmware \(kb.info?.firmware ?? "?", privacy: .public)")
         } catch {
@@ -171,6 +178,61 @@ final class AppModel {
         } catch {
             show(error)
         }
+    }
+
+    // MARK: Lighting
+
+    /// Update the local profile and push it shortly after the last change. Sliders send many
+    /// updates, and each write lands in the keyboard's flash, so they are coalesced.
+    func editLighting(_ change: @escaping (inout Profile) -> Void) {
+        guard let kb = selected, var p = kb.profile else { return }
+        change(&p)
+        kb.profile = p
+        pendingChanges.append(change)
+        lightingWrite?.cancel()
+        lightingWrite = Task {
+            // Short pause so a burst of clicks/drags becomes one write.
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled else { return }
+            let changes = pendingChanges
+            pendingChanges.removeAll()
+            let colours = LEDColor.corrected(config.effectColors, enabled: config.colorCorrection)
+            let sendColours = colours != kb.sentEffectColors
+            await perform("Applying…") { kb in
+                // Read-modify-write. Re-read only if our copy is a few seconds old: Fn shortcuts on
+                // the keyboard may have changed other fields meanwhile.
+                var base: Profile
+                if let cached = kb.profile, let at = kb.profileFetchedAt, Date().timeIntervalSince(at) < 4 {
+                    base = cached
+                    // `cached` already contains the local edits; reapplying them is harmless.
+                } else {
+                    base = try await kb.device.profile()
+                }
+                for c in changes { c(&base) }
+                if sendColours {
+                    try await kb.device.write(effectColors: colours, profile: base)
+                    kb.sentEffectColors = colours
+                } else {
+                    try await kb.device.write(profile: base)
+                }
+                kb.profile = base
+                kb.profileFetchedAt = Date()
+            }
+        }
+    }
+
+    func setEffect(_ e: LightingEffect) {
+        if e == .custom {
+            Task { await applyPerKey() }
+        } else {
+            editLighting { $0.effect = e }
+        }
+    }
+
+    func setEffectColour(_ c: RGB, slot: Int, for e: LightingEffect) {
+        guard config.effectColors[e, slot] != c || profile?.colourSlot(for: e) != slot else { return }
+        config.effectColors[e, slot] = c
+        editLighting { $0.setColourSlot(slot, for: e) }
     }
 
 }
