@@ -98,6 +98,27 @@ struct LayerStack: Codable, Equatable {
     }
 }
 
+/// Named key groups for quick selection.
+enum KeyGroups {
+    static let layout = KeyLayout.s98
+    static func indices(_ names: Set<String>) -> Set<Int> { Set(layout.keys.filter { names.contains($0.name) }.map(\.index)) }
+    static func matching(_ f: (KeyCap) -> Bool) -> Set<Int> { Set(layout.keys.filter(f).map(\.index)) }
+
+    static let all: [(String, Set<Int>)] = {
+        let letters = matching { $0.name.count == 5 && $0.name.last!.isLetter }
+        let numbers = matching { $0.name.count == 5 && $0.name.last!.isNumber }
+        let fRow = matching { $0.name == "KEY_ESC" || $0.name.range(of: #"^KEY_F\d+$"#, options: .regularExpression) != nil }
+        let numpad = matching { $0.name.hasPrefix("KEY_NUM") }
+        let arrows = matching { $0.name.hasSuffix("Arrow") }
+        let mods = matching { ["KEY_L_SHIFT", "KEY_R_SHIFT", "KEY_L_CTRL", "KEY_R_CTRL", "KEY_L_ALT", "KEY_R_ALT", "KEY_L_WIN",
+                               "KEY_Fn1", "KEY_CAPSLOCK", "KEY_TAB"].contains($0.name) }
+        let wasd = indices(["KEY_W", "KEY_A", "KEY_S", "KEY_D"])
+        let editing = indices(["KEY_DEL", "KEY_HOME", "KEY_PGUP", "KEY_PGDN", "KEY_Backspace", "KEY_ENTER", "KEY_SPACEBAR"])
+        return [("Letters", letters), ("Numbers", numbers), ("F-row", fRow), ("Modifiers", mods), ("Arrows", arrows),
+                ("WASD", wasd), ("Numpad", numpad), ("Editing", editing)]
+    }()
+}
+
 /// LEDs respond linearly, screen colours are gamma-encoded: convert so a colour picked on
 /// screen looks the same on the keys (checked with the Mac's camera: purple looked pink without it).
 enum LEDColor {
