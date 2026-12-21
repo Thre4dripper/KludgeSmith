@@ -102,6 +102,99 @@ struct PerKeyEditor: View {
         }
     }
 
+    // MARK: Layers
+
+    private func mutate(_ change: (inout LayerStack) -> Void) {
+        var s = stack
+        change(&s)
+        guard s != stack else { return }   // no-op (e.g. a control re-committing its value)
+        undo.append(stack); if undo.count > 40 { undo.removeFirst() }
+        redo.removeAll()
+        model.layerStack = s
+    }
+
+    private func doUndo() { guard let last = undo.popLast() else { return }; redo.append(stack); model.layerStack = last }
+    private func doRedo() { guard let next = redo.popLast() else { return }; undo.append(stack); model.layerStack = next }
+
+    private func newLayer() {
+        let keys = selection.isEmpty ? Set(KeyLayout.s98.keys.map(\.index)) : selection
+        let layer = LightLayer(name: "Layer \(stack.layers.count + 1)", keys: keys, fill: .solid, colorA: RGB(brush))
+        mutate { $0.layers.insert(layer, at: 0) }
+        activeID = layer.id
+    }
+
+    private func paintSelection() {
+        guard !selection.isEmpty else { return }
+        let c = RGB(brush)
+        mutate { s in
+            if let i = s.layers.firstIndex(where: { $0.id == activeID }), s.layers[i].fill == .painted {
+                for k in selection { s.layers[i].painted[k] = c }
+                s.layers[i].keys.formUnion(selection)
+            } else {
+                var l = LightLayer(name: "Paint \(s.layers.count + 1)", keys: selection, fill: .painted, colorA: c)
+                for k in selection { l.painted[k] = c }
+                s.layers.insert(l, at: 0)
+                activeID = l.id
+            }
+        }
+    }
+
+    private var layersPanel: some View {
+        Card("Layers", symbol: "square.3.layers.3d",
+             trailing: AnyView(Button { newLayer() } label: { Label("New", systemImage: "plus") }.buttonStyle(.pillPrimary)
+                .help(selection.isEmpty ? "New layer covering every key" : "New layer from the selected keys"))) {
+            if stack.layers.isEmpty {
+                Text("No layers yet. Select keys and press New.").font(.callout).foregroundStyle(.secondary)
+            }
+            VStack(spacing: 6) {
+                ForEach(Array(stack.layers.enumerated()), id: \.element.id) { i, layer in
+                    layerRow(layer, index: i)
+                }
+            }
+            Divider().opacity(0.3)
+            HStack {
+                Text("Base (keys in no layer)").font(.callout)
+                Spacer()
+                ColorPicker("", selection: Binding(get: { stack.base.color }, set: { c in
+                    let v = RGB(c); if !v.isClose(to: stack.base) { mutate { $0.base = v } } }), supportsOpacity: false)
+                    .labelsHidden()
+            }
+        }
+    }
+
+    private func layerRow(_ layer: LightLayer, index i: Int) -> some View {
+        let isActive = layer.id == activeID
+        let n = stack.layers.count
+        return HStack(spacing: 8) {
+            Button { mutate { $0.layers[i].visible.toggle() } } label: {
+                Image(systemName: layer.visible ? "eye.fill" : "eye.slash").frame(width: 18)
+                    .foregroundStyle(layer.visible ? .primary : .tertiary)
+            }
+            .buttonStyle(.plain)
+            RoundedRectangle(cornerRadius: 5)
+                .fill(LinearGradient(colors: [layer.colorA.color, layer.fill == .solid ? layer.colorA.color : layer.colorB.color],
+                                     startPoint: .leading, endPoint: .trailing))
+                .overlay(Image(systemName: layer.fill.symbol).font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.9)))
+                .frame(width: 30, height: 22)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(layer.name).font(.callout.weight(isActive ? .semibold : .regular)).lineLimit(1)
+                Text("\(layer.fill.rawValue) · \(layer.keys.count) keys").font(.caption2).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Button { mutate { $0.layers.swapAt(i, i - 1) } } label: { Image(systemName: "chevron.up") }
+                .buttonStyle(.plain).disabled(i == 0).help("Move up (higher priority)")
+            Button { mutate { $0.layers.swapAt(i, i + 1) } } label: { Image(systemName: "chevron.down") }
+                .buttonStyle(.plain).disabled(i == n - 1).help("Move down")
+            Button { mutate { $0.layers.remove(at: i) }; if isActive { activeID = stack.layers.first?.id } } label: { Image(systemName: "trash") }
+                .buttonStyle(.plain).foregroundStyle(.secondary).help("Delete layer")
+        }
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(RoundedRectangle(cornerRadius: 10).fill(isActive ? Color.white.opacity(0.09) : Color.white.opacity(0.03)))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(isActive ? Theme.accent2.opacity(0.6) : .clear))
+        .contentShape(Rectangle())
+        .onTapGesture { activeID = layer.id }
+    }
+
     // MARK: Brush + apply
 
     private let swatches: [Color] = [.red, .orange, .yellow, .green, .mint, .cyan, .blue, .indigo, .purple, .pink, .white,
