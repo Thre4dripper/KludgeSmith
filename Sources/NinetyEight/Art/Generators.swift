@@ -505,4 +505,92 @@ enum Gen {
         }
     }
 
+    // MARK: Seasonal
+
+    static func bats() -> Draw {
+        var rng = SeededRandom(81)
+        let bats = (0..<9).map { _ in (rng.next(), rng.range(20, 120), Double(Int(rng.range(1, 3))), rng.next()) }
+        return { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x1a0b2e), Art.c(0x3b1559), Art.c(0xff7a18)])
+            Art.radialGlow(ctx, CGPoint(x: 240, y: 52), 70, Art.c(0xffd27a, 0.5))
+            Art.glowDot(ctx, CGPoint(x: 240, y: 52), 30, Art.c(0xffe2a1), glow: 20)
+            Art.text(ctx, "BOO!", size: 34, color: Art.c(0xff8a1f), at: CGPoint(x: 90, y: 140), glow: Art.c(0xff5a00), glowRadius: 12)
+            for (x0, y, speed, ph) in bats {
+                let x = ((x0 + t * speed).truncatingRemainder(dividingBy: 1)) * 380 - 30
+                let flap = CGFloat(sin((t * 8 + ph) * tau)) * 6
+                ctx.setFillColor(Art.c(0x0a0410))
+                let p = CGMutablePath()
+                p.move(to: CGPoint(x: x, y: y))
+                p.addQuadCurve(to: CGPoint(x: x - 14, y: y - flap), control: CGPoint(x: x - 7, y: y - 8))
+                p.addQuadCurve(to: CGPoint(x: x, y: y + 3), control: CGPoint(x: x - 8, y: y + 2))
+                p.addQuadCurve(to: CGPoint(x: x + 14, y: y - flap), control: CGPoint(x: x + 8, y: y + 2))
+                p.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x + 7, y: y - 8))
+                ctx.addPath(p); ctx.fillPath()
+            }
+        }
+    }
+
+    static func floatingHearts(_ text: String) -> Draw {
+        var rng = SeededRandom(91)
+        let hearts = (0..<22).map { _ in (rng.range(0, 320), rng.next(), rng.range(5, 13), rng.next()) }
+        func heart(_ ctx: CGContext, _ c: CGPoint, _ s: CGFloat, _ col: CGColor) {
+            let p = CGMutablePath()
+            p.move(to: CGPoint(x: c.x, y: c.y + s * 0.9))
+            p.addCurve(to: CGPoint(x: c.x - s, y: c.y - s * 0.2), control1: CGPoint(x: c.x - s * 0.2, y: c.y + s * 0.5), control2: CGPoint(x: c.x - s, y: c.y + s * 0.3))
+            p.addArc(center: CGPoint(x: c.x - s * 0.5, y: c.y - s * 0.25), radius: s * 0.5, startAngle: .pi, endAngle: 0, clockwise: false)
+            p.addArc(center: CGPoint(x: c.x + s * 0.5, y: c.y - s * 0.25), radius: s * 0.5, startAngle: .pi, endAngle: 0, clockwise: false)
+            p.addCurve(to: CGPoint(x: c.x, y: c.y + s * 0.9), control1: CGPoint(x: c.x + s, y: c.y + s * 0.3), control2: CGPoint(x: c.x + s * 0.2, y: c.y + s * 0.5))
+            ctx.addPath(p); ctx.setFillColor(col); ctx.fillPath()
+        }
+        return { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x3a0a2a), Art.c(0x8a1550)])
+            for (x, y0, s, ph) in hearts {
+                let y = 190 - ((y0 + t).truncatingRemainder(dividingBy: 1)) * 210
+                heart(ctx, CGPoint(x: x + 6 * sin((t + ph) * tau * 2), y: y), CGFloat(s), Art.c(0xff4d8d, 0.75))
+            }
+            let beat = 1 + 0.08 * CGFloat(max(0, sin(t * tau * 2)))
+            heart(ctx, CGPoint(x: W / 2, y: 66), 30 * beat, Art.c(0xff2d6f))
+            Art.text(ctx, text, size: 24, color: Art.c(0xffffff), at: CGPoint(x: W / 2, y: 138), glow: Art.c(0xff4d8d), glowRadius: 10)
+        }
+    }
+
+    static func lanterns(_ text: String?, warm: UInt32) -> Draw {
+        var rng = SeededRandom(101)
+        let items = (0..<16).map { _ in (rng.range(10, 310), rng.next(), rng.range(0.6, 1.2), rng.next()) }
+        return { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x0a0620), Art.c(0x241246), Art.c(0x4a1f3a)])
+            for (x, y0, s, ph) in items {
+                let y = 190 - ((y0 + t).truncatingRemainder(dividingBy: 1)) * 220
+                let xx = x + 5 * sin((t + ph) * tau)
+                let w = 12 * s, h = 16 * s
+                Art.radialGlow(ctx, CGPoint(x: xx, y: y), 22 * s, Art.c(warm, 0.45))
+                ctx.setFillColor(Art.c(warm))
+                ctx.addPath(CGPath(roundedRect: CGRect(x: xx - w / 2, y: y - h / 2, width: w, height: h), cornerWidth: 4, cornerHeight: 4, transform: nil))
+                ctx.fillPath()
+                ctx.setFillColor(Art.c(0xfff2c4, 0.8)); ctx.fill(CGRect(x: xx - w / 4, y: y - h / 4, width: w / 2, height: h / 2))
+            }
+            if let text { Art.text(ctx, text, size: 28, color: Art.c(0xfff0c2), at: CGPoint(x: W / 2, y: 140), glow: Art.c(warm), glowRadius: 12) }
+        }
+    }
+
+    static func crescent(_ text: String?) -> Draw {
+        var rng = SeededRandom(111)
+        let stars = (0..<80).map { _ in (rng.range(0, 320), rng.range(0, 172), rng.next(), rng.range(0.6, 1.8)) }
+        return { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x030a1f), Art.c(0x0d2a4a)])
+            for (x, y, ph, r) in stars {
+                Art.glowDot(ctx, CGPoint(x: x, y: y), CGFloat(r), Art.c(0xfff4d0, CGFloat(0.3 + 0.7 * abs(sin((t + ph) * tau)))), glow: 4)
+            }
+            let c = CGPoint(x: W / 2, y: 64)
+            Art.radialGlow(ctx, c, 80, Art.c(0xffe08a, 0.35))
+            ctx.saveGState()
+            let path = CGMutablePath()
+            path.addEllipse(in: CGRect(x: c.x - 34, y: c.y - 34, width: 68, height: 68))
+            path.addEllipse(in: CGRect(x: c.x - 18, y: c.y - 42, width: 68, height: 68))
+            ctx.addPath(path); ctx.setFillColor(Art.c(0xffe08a)); ctx.fillPath(using: .evenOdd)
+            ctx.restoreGState()
+            if let text { Art.text(ctx, text, size: 26, design: .serif, color: Art.c(0xfff0c2), at: CGPoint(x: W / 2, y: 140), glow: Art.c(0xffc34d), glowRadius: 10) }
+        }
+    }
+
 }

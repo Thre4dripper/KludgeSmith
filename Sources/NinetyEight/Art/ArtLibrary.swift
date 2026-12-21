@@ -48,6 +48,22 @@ enum ArtLibrary {
         add("Thunderstorm", .nature, ms: 3000, Gen.rain(text: nil, lightning: true))
         add("Sakura", .nature, ms: 4000, Gen.sakura())
 
+        // Seasonal
+        add("Snowfall", .seasonal, ms: 4000, Gen.snow(text: nil, bg: [0x0b1a3a, 0x24477a]))
+        add("Merry Christmas", .seasonal, ms: 4000, Gen.snow(text: "MERRY CHRISTMAS", bg: [0x0a2a1a, 0x7a0f1d]))
+        add("Let It Snow", .seasonal, ms: 4000, Gen.snow(text: "LET IT SNOW", bg: [0x101a3a, 0x3b5a9a]))
+        add("Fireworks", .seasonal, ms: 3000, Gen.fireworks(text: nil))
+        add("Happy New Year", .seasonal, ms: 3000, Gen.fireworks(text: "HAPPY NEW YEAR"))
+        add("Hello 2027", .seasonal, ms: 3000, Gen.fireworks(text: "2027"))
+        add("Halloween Bats", .seasonal, ms: 3000, Gen.bats())
+        add("Valentine", .seasonal, ms: 3000, Gen.floatingHearts("BE MINE"))
+        add("Love", .seasonal, ms: 3000, Gen.floatingHearts("LOVE YOU"))
+        add("Sky Lanterns", .seasonal, ms: 5000, Gen.lanterns(nil, warm: 0xffa53a))
+        add("Festival of Lights", .seasonal, ms: 5000, Gen.lanterns("HAPPY DIWALI", warm: 0xffb347))
+        add("Crescent Night", .seasonal, ms: 4000, Gen.crescent(nil))
+        add("Eid Mubarak", .seasonal, ms: 4000, Gen.crescent("EID MUBARAK"))
+        add("Ramadan Kareem", .seasonal, ms: 4000, Gen.crescent("RAMADAN KAREEM"))
+
         // Abstract
         let plasmas: [(String, (Double, Double, Double))] = [("Plasma Classic", (0, 0.33, 0.67)), ("Plasma Fire", (0, 0.1, 0.2)),
                                                             ("Plasma Ocean", (0.5, 0.6, 0.7)), ("Plasma Candy", (0.8, 0.9, 0.3)),
