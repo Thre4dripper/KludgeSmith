@@ -287,3 +287,48 @@ struct BannerView: View {
         .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
     }
 }
+
+// MARK: - Brand
+
+/// The app icon, or a drawn stand-in when running unbundled (`swift run`).
+struct AppIconView: View {
+    var size: CGFloat = 36
+    var body: some View {
+        if Bundle.main.bundleURL.pathExtension == "app" {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: size, height: size)
+        } else {
+            RoundedRectangle(cornerRadius: size * 0.24, style: .continuous).fill(Theme.gradient)
+                .overlay(Text("98").font(.system(size: size * 0.42, weight: .heavy, design: .rounded)).foregroundStyle(.white))
+                .frame(width: size, height: size)
+        }
+    }
+}
+
+/// Menu-bar icon: an S98 silhouette (keys, screen, knob) drawn as a template image so it follows
+/// the menu bar's light/dark appearance. Disconnected = hollow screen.
+enum MenuBarIcon {
+    static func image(connected: Bool) -> NSImage {
+        let img = NSImage(size: NSSize(width: 22, height: 16), flipped: false) { _ in
+            NSColor.black.setStroke()
+            NSColor.black.setFill()
+            let body = NSBezierPath(roundedRect: NSRect(x: 1, y: 1.5, width: 20, height: 13), xRadius: 3, yRadius: 3)
+            body.lineWidth = 1.4
+            body.stroke()
+            // screen + knob, top right
+            let screen = NSBezierPath(roundedRect: NSRect(x: 11.2, y: 9.6, width: 5.4, height: 2.8), xRadius: 0.8, yRadius: 0.8)
+            if connected { screen.fill() } else { screen.lineWidth = 0.9; screen.stroke() }
+            NSBezierPath(ovalIn: NSRect(x: 17.4, y: 9.7, width: 2.6, height: 2.6)).fill()
+            // key rows
+            for x in stride(from: 3.4, through: 9.4, by: 2.0) {
+                NSBezierPath(roundedRect: NSRect(x: x, y: 10.0, width: 1.3, height: 1.3), xRadius: 0.35, yRadius: 0.35).fill()
+            }
+            for x in stride(from: 3.4, through: 17.4, by: 2.0) {
+                NSBezierPath(roundedRect: NSRect(x: x, y: 7.0, width: 1.3, height: 1.3), xRadius: 0.35, yRadius: 0.35).fill()
+            }
+            NSBezierPath(roundedRect: NSRect(x: 6.2, y: 4.0, width: 9.6, height: 1.4), xRadius: 0.6, yRadius: 0.6).fill()
+            return true
+        }
+        img.isTemplate = true
+        return img
+    }
+}
