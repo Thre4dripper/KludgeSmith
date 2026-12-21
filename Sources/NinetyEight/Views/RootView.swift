@@ -78,6 +78,7 @@ struct RootView: View {
 extension RootView {
     @ViewBuilder var pageBody: some View {
         switch page {
+        case .lighting: LightingView()
         }
     }
 }
@@ -196,5 +197,66 @@ struct Sidebar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+// MARK: - Lighting
+
+struct LightingView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let profile = model.profile
+        let effect = profile?.effect ?? .off
+        VStack(alignment: .leading, spacing: 24) {
+            PageHeader(title: "Lighting", subtitle: "Pick an effect and tune it. Changes go to the keyboard automatically.") {
+                Chip(text: effect.name, symbol: effect.symbol)
+            }
+
+            TimelineView(.periodic(from: .now, by: effect.isAnimated ? 1.0 / 24 : 1.0)) { ctx in
+                KeyboardView(colour: { EffectPreview.colour(for: $0, effect: effect, profile: profile, table: model.config.effectColors,
+                                                            perKey: model.config.perKey, t: ctx.date.timeIntervalSinceReferenceDate) }, gpu: true)
+                    .frame(maxHeight: 370)
+            }
+
+            HStack(alignment: .top, spacing: 18) {
+                Card("Effect", symbol: "wand.and.stars") {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 10)], spacing: 10) {
+                        ForEach(LightingEffect.allCases) { e in
+                            Tile(selected: effect == e, action: { model.setEffect(e) }) {
+                                HStack(spacing: 10) {
+                                    Image(systemName: e.symbol).frame(width: 20)
+                                    Text(e.name).font(.callout).lineLimit(1)
+                                    Spacer(minLength: 0)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                VStack(spacing: 18) {
+                    Card("Adjust", symbol: "slider.horizontal.3") {
+                        LevelPicker(label: "Brightness", symbol: "sun.max", levels: Profile.brightnessLevels,
+                                    value: Binding(get: { profile?.brightness(for: effect) ?? 0 },
+                                                   set: { v in model.editLighting { $0.setBrightness(v, for: effect) } }),
+                                    enabled: effect.hasBrightness)
+                        LevelPicker(label: "Speed", symbol: "hare", levels: Profile.speedLevels,
+                                    value: Binding(get: { profile?.speed(for: effect) ?? 0 },
+                                                   set: { v in model.editLighting { $0.setSpeed(v, for: effect) } }),
+                                    enabled: effect.hasSpeed)
+                    }
+                    if effect.hasColour {
+                        ColourSlotsCard(effect: effect)
+                    } else if effect != .off {
+                        Card("Colour", symbol: "paintpalette") {
+                            Text(effect == .custom ? "Per-key colours are set on the Per-Key RGB page."
+                                                   : "This effect uses its own built-in colours.")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .frame(width: 400)
+            }
+            .disabled(profile == nil)
+        }
     }
 }
