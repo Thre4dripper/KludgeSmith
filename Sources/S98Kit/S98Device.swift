@@ -49,4 +49,9 @@ public final class S98Device: @unchecked Sendable, Identifiable {
             try self.checkWrite(S98Protocol.setProfile(profile))
         }
     }
+
+    public func write(perKey: PerKeyColors) async throws {
+        guard model.verified else { throw S98Error.unsupported("Per-key colours are only enabled for the US S98 layout.") }
+        try await run { try self.checkWrite(S98Protocol.setPerKeyColors(perKey)) }
+    }
 }

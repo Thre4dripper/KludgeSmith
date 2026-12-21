@@ -165,3 +165,15 @@ public struct EffectColorTable: Codable, Equatable, Sendable {
     public var bytes: [UInt8] { colours.flatMap { $0.flatMap { [$0.r, $0.g, $0.b] } } }
 }
 
+// MARK: - Per-key colours (378 bytes, command 0x06)
+
+/// Planar: 126 red, then 126 green, then 126 blue, indexed by matrix position.
+public struct PerKeyColors: Codable, Equatable, Sendable {
+    public var colours: [RGB]
+    public init(fill: RGB = .white) { colours = Array(repeating: fill, count: KeyLayout.matrixSize) }
+    public subscript(index: Int) -> RGB {
+        get { colours[index] }
+        set { colours[index] = newValue }
+    }
+    public var bytes: [UInt8] { colours.map(\.r) + colours.map(\.g) + colours.map(\.b) }
+}

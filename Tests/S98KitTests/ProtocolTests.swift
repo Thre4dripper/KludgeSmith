@@ -52,4 +52,9 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(Profile(bytes: [UInt8](repeating: 0, count: 128)), "profile without 5a a5 marker must be rejected")
     }
 
+    func testTablesSizes() {
+        XCTAssertEqual(EffectColorTable().bytes.count, 420)
+        XCTAssertEqual(PerKeyColors().bytes.count, 378)
+    }
+
 }

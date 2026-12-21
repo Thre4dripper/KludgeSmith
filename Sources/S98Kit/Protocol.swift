@@ -20,6 +20,7 @@ public enum S98Protocol {
 
     public enum Command: UInt8 {
         case setProfile = 0x04
+        case setPerKeyColors = 0x06
         case setEffectColors = 0x0A
 
         case getInfo = 0x82
@@ -64,6 +65,7 @@ public enum S98Protocol {
     public static func getProfile() -> [UInt8] { packet(.getProfile, length: Profile.length) }
     public static func setProfile(_ p: Profile) -> [UInt8] { packet(.setProfile, payload: p.bytes) }
     public static func setEffectColors(_ t: EffectColorTable) -> [UInt8] { packet(.setEffectColors, payload: t.bytes) }
+    public static func setPerKeyColors(_ c: PerKeyColors) -> [UInt8] { packet(.setPerKeyColors, payload: c.bytes) }
 }
 
 /// Info answer (`0x82`): password/ID bytes and firmware version.
