@@ -49,6 +49,13 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(S98Protocol.ackStatus([3, 0xe9, 0]))
     }
 
+    func testScreenPackets() {
+        XCTAssertEqual(hex(S98Protocol.screenControl(.start, frames: 2, delayMs: 300)), "0d 00 00 01 00 05 00 40 02 00 2c 01")
+        let data: [UInt8] = [1, 2, 3, 250]
+        XCTAssertEqual(hex(S98Protocol.screenChunk(frame: 1, chunk: 3, data: data[...])),
+                       "0c 00 01 03 00 04 00 01 02 03 fa")
+    }
+
     func testProfileAccessors() {
         var bytes = [UInt8](repeating: 0, count: 128)
         bytes[126] = 0x5A; bytes[127] = 0xA5

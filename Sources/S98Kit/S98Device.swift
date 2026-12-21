@@ -75,4 +75,58 @@ public final class S98Device: @unchecked Sendable, Identifiable {
     public func factoryReset() async throws {
         try await run { try self.checkWrite(S98Protocol.factoryReset()) }
     }
+
+    // MARK: Screen
+
+    /// Upload frames (each 320×172 RGB565 big-endian, 110,080 bytes).
+    /// `progress` gets 0…1 on the I/O queue. Cancelling the task aborts the transfer.
+    public func uploadScreen(frames: [[UInt8]], delayMs: Int, progress: @escaping @Sendable (Double) -> Void) async throws {
+        precondition(!frames.isEmpty && frames.count <= ScreenImage.maxFrames)
+        let cancelled = CancelFlag()
+        try await withTaskCancellationHandler {
+            try await run {
+                let t = self.transport
+                try self.checkWrite(S98Protocol.screenControl(.start, frames: frames.count, delayMs: delayMs))
+                Thread.sleep(forTimeInterval: 0.12)
+                let chunksPerFrame = (ScreenImage.frameBytes + S98Protocol.maxPayload - 1) / S98Protocol.maxPayload
+                let total = Double(frames.count * chunksPerFrame)
+                var done = 0.0
+                do {
+                    for (f, frame) in frames.enumerated() {
+                        for c in 0..<chunksPerFrame {
+                            if cancelled.value { throw S98Error.cancelled }
+                            let lo = c * S98Protocol.maxPayload
+                            let hi = min(frame.count, lo + S98Protocol.maxPayload)
+                            let pkt = S98Protocol.screenChunk(frame: f, chunk: c, data: frame[lo..<hi])
+                            var tries = 0
+                            while true {
+                                let status = try t.write(pkt, timeout: 1.5, retries: 2)
+                                if status == 1 { break }
+                                tries += 1
+                                if tries > 3 { throw S98Error.rejected(command: pkt[0], status: status) }
+                            }
+                            done += 1
+                            progress(done / total)
+                        }
+                    }
+                    Thread.sleep(forTimeInterval: 0.05)
+                    try t.write(S98Protocol.screenControl(.finish, frames: frames.count, delayMs: delayMs))
+                } catch {
+                    _ = try? t.write(S98Protocol.screenControl(.abort, frames: frames.count, delayMs: delayMs), retries: 0)
+                    throw error
+                }
+            }
+        } onCancel: {
+            cancelled.value = true
+        }
+    }
+}
+
+final class CancelFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var v = false
+    var value: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return v }
+        set { lock.lock(); v = newValue; lock.unlock() }
+    }
 }

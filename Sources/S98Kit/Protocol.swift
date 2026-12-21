@@ -25,6 +25,8 @@ public enum S98Protocol {
         case setPerKeyColors = 0x06
         case setEffectColors = 0x0A
         case setSystemInfo = 0x0B
+        case screenData = 0x0C
+        case screenControl = 0x0D
         case factoryReset = 0x11
 
         case getInfo = 0x82
@@ -89,6 +91,21 @@ public enum S98Protocol {
                                 UInt8(year & 0xFF), UInt8(year >> 8), UInt8(month), UInt8(day),
                                 UInt8(hour), UInt8(minute), UInt8(second), UInt8(weekday), 0, 0, 0]
         return packet(.setSystemInfo, payload: payload)
+    }
+
+    // MARK: Screen
+
+    public enum ScreenMode: UInt8 { case finish = 0, start = 1, abort = 2 }
+
+    public static func screenControl(_ mode: ScreenMode, frames: Int = 0, delayMs: Int = 0) -> [UInt8] {
+        packet(.screenControl, payload: [mode.rawValue << 6, UInt8(clamping: frames), 0,
+                                         UInt8(delayMs & 0xFF), UInt8((delayMs >> 8) & 0xFF)])
+    }
+
+    public static func screenChunk(frame: Int, chunk: Int, data: ArraySlice<UInt8>) -> [UInt8] {
+        let sum = data.reduce(0) { ($0 + Int($1)) & 0xFF }
+        return [Command.screenData.rawValue, 0, UInt8(frame), UInt8(chunk & 0xFF), UInt8(sum),
+                UInt8(data.count & 0xFF), UInt8(data.count >> 8)] + data
     }
 }
 
