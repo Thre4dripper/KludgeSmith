@@ -174,3 +174,83 @@ struct ArtCell: View {
         }
     }
 }
+
+struct ArtDetail: View {
+    @Environment(AppModel.self) private var model
+    let preset: ArtPreset
+    let close: () -> Void
+    @State private var frameCount = 12
+    @State private var frames: [CGImage] = []
+    @State private var msPerFrame = 200
+    @State private var rendering = false
+
+    var body: some View {
+        Card(preset.title, symbol: preset.section.symbol,
+             trailing: AnyView(Button { close() } label: { Image(systemName: "xmark") }.buttonStyle(.pill))) {
+            HStack(alignment: .top, spacing: 22) {
+                ZStack {
+                    Color.black
+                    if !frames.isEmpty {
+                        TimelineView(.periodic(from: .now, by: Double(msPerFrame) / 1000)) { ctx in
+                            let i = Int(ctx.date.timeIntervalSinceReferenceDate * 1000 / Double(msPerFrame)) % frames.count
+                            Image(decorative: frames[i], scale: 2).resizable().interpolation(.high)
+                        }
+                    } else { ProgressView() }
+                }
+                .frame(width: 560, height: 560 * 172 / 320)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.stroke))
+
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Preview at the keyboard's real speed. Fewer frames upload faster; more frames look smoother.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    PillPicker(options: [4, 8, 12, 20], selection: $frameCount) { "\($0) frames" }
+                    HStack(spacing: 16) {
+                        Label("\(msPerFrame) ms / frame", systemImage: "timer")
+                        Label("~\(uploadTime) upload", systemImage: "arrow.up.circle")
+                    }
+                    .font(.callout).foregroundStyle(.secondary)
+                    Button {
+                        let data = frames.compactMap(ScreenImage.rgb565)
+                        model.uploadScreen(frames: data, delayMs: ScreenImage.delay(forFrameMs: msPerFrame), label: preset.title,
+                                           preview: frames, previewMs: msPerFrame)
+                    } label: { Label("Upload to keyboard", systemImage: "arrow.up.circle.fill") }
+                        .buttonStyle(.pill(.primary, expand: true))
+                        .disabled(frames.isEmpty || rendering || model.isUploading)
+                    Button { exportGIF() } label: { Label("Export as GIF…", systemImage: "square.and.arrow.up") }
+                        .buttonStyle(.pill(.secondary, expand: true))
+                        .disabled(frames.isEmpty)
+                }
+                .frame(maxWidth: 380)
+            }
+        }
+        .task(id: "\(preset.id)-\(frameCount)") { await render() }
+    }
+
+    private var uploadTime: String {
+        let s = ScreenImageTiming.uploadSeconds(frames: frameCount)
+        return s >= 60 ? "\(s / 60) min \(s % 60) s" : "\(s) s"
+    }
+
+    private func render() async {
+        rendering = true
+        let p = preset, n = frameCount
+        let result = await Task.detached(priority: .userInitiated) { ArtRenderer.frames(p, count: n, scale: 2) }.value
+        frames = result.images
+        msPerFrame = result.msPerFrame
+        rendering = false
+    }
+
+    private func exportGIF() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.gif]
+        panel.nameFieldStringValue = preset.title + ".gif"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let p = preset, n = frameCount
+        Task.detached {
+            let r = ArtRenderer.frames(p, count: n, scale: 1)
+            let ok = ArtRenderer.exportGIF(r.images, msPerFrame: r.msPerFrame, to: url)
+            await MainActor.run { if ok { model.notify("Saved \(url.lastPathComponent)") } }
+        }
+    }
+}

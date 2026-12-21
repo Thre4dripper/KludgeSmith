@@ -222,3 +222,9 @@ enum ArtRenderer {
     }
 }
 
+enum ScreenImageTiming {
+    /// The keyboard needs ~180 ms to draw a frame.
+    static let minFrameMs = 180
+    /// Measured upload speed: ~12.7 s per frame.
+    static func uploadSeconds(frames: Int) -> Int { Int((Double(frames) * 12.7).rounded()) }
+}
