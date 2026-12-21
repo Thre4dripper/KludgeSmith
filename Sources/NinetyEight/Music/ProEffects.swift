@@ -225,4 +225,9 @@ final class ProEffects {
 
     private func fallbackPhase(_ time: Double) -> Double { (time * 2).truncatingRemainder(dividingBy: 1) }   // 120 BPM
 
+    private func unRed(_ c: C3) -> C3 {
+        let sum = c.r + c.g + c.b
+        return sum > 0 && c.r / sum >= 0.8 ? c * 0.5 + C3(r: 0.5, g: 0.42, b: 0.35) : c
+    }
+
 }

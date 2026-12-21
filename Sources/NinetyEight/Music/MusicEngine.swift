@@ -124,6 +124,8 @@ struct MusicSettings: Codable, Equatable {
     var shiftSpeed: Double = 0.35          // 0…1
     var beatFlash: Double = 0.5            // 0…1
     var dynamics = true
+    /// Photosensitivity guard (WCAG 2.3.1): whole-board flashes at most 3 per second, softer strobes, no red strobes.
+    var reduceFlashing = true
     /// Virtual speaker positions on the keyboard (matrix index; -1 = default spot).
     var speakerL = -1
     var speakerR = -1
@@ -139,6 +141,7 @@ struct MusicSettings: Codable, Equatable {
         colorShift = v(.colorShift, d.colorShift); shiftSpeed = v(.shiftSpeed, d.shiftSpeed)
         beatFlash = v(.beatFlash, d.beatFlash); dynamics = v(.dynamics, d.dynamics)
         speakerL = v(.speakerL, d.speakerL); speakerR = v(.speakerR, d.speakerR)
+        reduceFlashing = v(.reduceFlashing, d.reduceFlashing)
     }
 
     /// Colour along the palette, t in 0…1.
@@ -239,6 +242,7 @@ final class MusicVisualizer {
     private var loud = 0.0
     private var exposure = 1.0
     private var recentPeak = 0.5
+    private var lastFlashAt = -10.0
 
     init(layout: KeyLayout = .s98) {
         let b = layout.bounds
