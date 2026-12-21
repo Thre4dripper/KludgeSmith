@@ -89,6 +89,10 @@ final class AppModel {
             log.info("keyboard attached: \(kb.name, privacy: .public) \(kb.port, privacy: .public)")
             Task { await self.prepare(kb) }
         }
+        keyboards.sort { $0.device.transport.locationID < $1.device.transport.locationID }
+        if selectedID == nil || !keyboards.contains(where: { $0.id == selectedID }) {
+            selectedID = (keyboards.first { $0.device.transport.locationID == config.lastSelectedLocation } ?? keyboards.first)?.id
+        }
 
         let blocked = !hub.blocked.isEmpty
         if blocked && !permissionNeeded {
@@ -110,6 +114,11 @@ final class AppModel {
                 if !self.hub.blocked.isEmpty { self.relaunchSuggested = true }
             }
         }
+    }
+
+    func select(_ kb: Keyboard) {
+        selectedID = kb.id
+        config.lastSelectedLocation = kb.device.transport.locationID
     }
 
     private func prepare(_ kb: Keyboard) async {

@@ -148,6 +148,33 @@ struct Sidebar: View {
             }
         }
     }
+
+    private func keyboardRow(_ kb: Keyboard) -> some View {
+        let isSel = kb.id == model.selected?.id
+        return Button { model.select(kb) } label: {
+            HStack(spacing: 10) {
+                ZStack(alignment: .bottomTrailing) {
+                    Image(systemName: "keyboard.fill").font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(isSel ? AnyShapeStyle(.white) : AnyShapeStyle(Theme.gradient))
+                        .frame(width: 30, height: 30)
+                        .background(RoundedRectangle(cornerRadius: 9).fill(isSel ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Color.white.opacity(0.06))))
+                    StatusDot(on: kb.isReady).scaleEffect(0.8).offset(x: 3, y: 3)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(kb.name).font(.callout.weight(.semibold))
+                    Text(kb.info.map { "fw \($0.firmware) · \(kb.port.replacingOccurrences(of: "USB bus ", with: "bus "))" } ?? "Connecting…")
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(9)
+            .background(RoundedRectangle(cornerRadius: 12).fill(isSel ? Color.white.opacity(0.08) : Color.clear))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isSel ? Color.white.opacity(0.12) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private func navRow(_ p: Page) -> some View {
         let locked = p.needsKeyboard && model.selected == nil
         let isSel = page == p

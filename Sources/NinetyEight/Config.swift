@@ -4,6 +4,8 @@ import S98Kit
 /// Everything the app owns locally. The keyboard can't report most of this back
 /// (this firmware refuses reads of colours and key maps), so this file is the source of truth.
 struct Config: Codable, Equatable {
+    /// Registry ID is not stable across replugs; remember the USB port of the last selected keyboard.
+    var lastSelectedLocation: Int?
 
     init() {}
 
@@ -11,6 +13,7 @@ struct Config: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Config()
+        lastSelectedLocation = try? c.decodeIfPresent(Int.self, forKey: .lastSelectedLocation)
     }
 }
 
