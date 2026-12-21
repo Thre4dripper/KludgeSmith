@@ -82,6 +82,25 @@ enum ArtLibrary {
         add("Wire Cube", .abstract, ms: 4000, Gen.cube(0x00e5ff, double: false))
         add("Tesseract", .abstract, ms: 4000, Gen.cube(0xff3df2, double: true))
 
+        // Cyber
+        add("Digital Rain", .cyber, ms: 3000, Gen.digitalRain(0x39ff6a))
+        add("Ice Rain", .cyber, ms: 3000, Gen.digitalRain(0x5ae8ff))
+        add("Pink Rain", .cyber, ms: 3000, Gen.digitalRain(0xff4dc4))
+        add("Amber Rain", .cyber, ms: 3000, Gen.digitalRain(0xffb000))
+        add("Radar Green", .cyber, ms: 3000, Gen.radar(0x39ff6a))
+        add("Radar Cyan", .cyber, ms: 3000, Gen.radar(0x00e5ff))
+        add("Hex Pulse", .cyber, ms: 2400, Gen.hexPulse(0.55))
+        add("Hex Magma", .cyber, ms: 2400, Gen.hexPulse(0.02))
+        add("Circuit Board", .cyber, ms: 3000, Gen.circuit(0x39ffb0))
+        add("Circuit Gold", .cyber, ms: 3000, Gen.circuit(0xffc94d))
+        let glitchWords: [String] = ["ERROR", "GLITCH", "SYSTEM FAILURE", "ACCESS DENIED"]
+        for w in glitchWords { add(w.capitalized, .cyber, ms: 1800, Gen.glitch(w)) }
+        add("Oscilloscope", .cyber, ms: 2000, Gen.oscilloscope(0x39ff6a))
+        add("Oscilloscope Blue", .cyber, ms: 2000, Gen.oscilloscope(0x5ab0ff))
+        add("Equalizer", .cyber, ms: 2000, Gen.equalizer(0.33, 0.0))
+        add("Equalizer Ice", .cyber, ms: 2000, Gen.equalizer(0.55, 0.75))
+        add("Equalizer Sunset", .cyber, ms: 2000, Gen.equalizer(0.08, 0.9))
+
         // Minimal
         add("Calm Indigo", .minimal, ms: 8000, Gen.gradientBreath(0x1e1b4b, 0x6d28d9, 0x0ea5e9))
         add("Peach", .minimal, ms: 8000, Gen.gradientBreath(0xffd6a5, 0xffadad, 0xbdb2ff))

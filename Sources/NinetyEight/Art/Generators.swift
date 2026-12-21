@@ -593,4 +593,144 @@ enum Gen {
         }
     }
 
+    // MARK: Cyber
+
+    static func radar(_ color: UInt32) -> Draw {
+        var rng = SeededRandom(121)
+        let blips = (0..<7).map { _ in (rng.next() * tau, rng.range(20, 70)) }
+        return { ctx, t in
+            Art.fill(ctx, Art.c(0x010804))
+            let c = CGPoint(x: W / 2, y: H / 2), R: CGFloat = 78
+            ctx.setStrokeColor(Art.c(color, 0.3)); ctx.setLineWidth(1)
+            for k in 1...4 { let r = R * CGFloat(k) / 4; ctx.strokeEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)) }
+            ctx.move(to: CGPoint(x: c.x - R, y: c.y)); ctx.addLine(to: CGPoint(x: c.x + R, y: c.y))
+            ctx.move(to: CGPoint(x: c.x, y: c.y - R)); ctx.addLine(to: CGPoint(x: c.x, y: c.y + R)); ctx.strokePath()
+            let a = t * tau
+            for k in 0..<30 {
+                let a0 = a - Double(k) * 0.03
+                ctx.move(to: c); ctx.addArc(center: c, radius: R, startAngle: CGFloat(a0 - 0.03), endAngle: CGFloat(a0), clockwise: false)
+                ctx.closePath(); ctx.setFillColor(Art.c(color, CGFloat(0.5 * (1 - Double(k) / 30)))); ctx.fillPath()
+            }
+            for (ba, br) in blips {
+                var d = (a - ba).truncatingRemainder(dividingBy: tau); if d < 0 { d += tau }
+                let alpha = max(0, 1 - d / 2.5)
+                if alpha > 0 { Art.glowDot(ctx, CGPoint(x: c.x + CGFloat(cos(ba) * br), y: c.y + CGFloat(sin(ba) * br)), 3, Art.c(color, CGFloat(alpha)), glow: 8) }
+            }
+            Art.text(ctx, "SCANNING", size: 11, weight: .bold, design: .mono, color: Art.c(color), at: CGPoint(x: 12, y: 16), align: .left)
+            Art.scanlines(ctx, alpha: 0.12)
+        }
+    }
+
+    static func hexPulse(_ hue: Double) -> Draw {
+        { ctx, t in
+            Art.fill(ctx, Art.c(0x04040c))
+            let r: CGFloat = 13, w = r * sqrt(3)
+            var row = 0
+            var y: CGFloat = 0
+            while y < H + r {
+                var x: CGFloat = row % 2 == 0 ? 0 : w / 2
+                while x < W + w {
+                    let d = hypot(Double(x - W / 2), Double(y - H / 2)) / 180
+                    let v = pow(max(0, sin((d - t) * tau * 2)), 3)
+                    let p = CGMutablePath()
+                    for k in 0..<6 {
+                        let a = Double(k) / 6 * tau + .pi / 6
+                        let pt = CGPoint(x: x + (r - 2) * CGFloat(cos(a)), y: y + (r - 2) * CGFloat(sin(a)))
+                        if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+                    }
+                    p.closeSubpath()
+                    ctx.addPath(p); ctx.setFillColor(Art.hsb(hue + d * 0.2, 0.8, 1, CGFloat(0.06 + 0.7 * v))); ctx.fillPath()
+                    x += w
+                }
+                y += r * 1.5; row += 1
+            }
+        }
+    }
+
+    static func circuit(_ color: UInt32) -> Draw {
+        var rng = SeededRandom(131)
+        let paths: [[CGPoint]] = (0..<14).map { _ in
+            var p = CGPoint(x: rng.range(0, 320).rounded() - Double(Int(rng.range(0, 320)) % 16), y: (rng.range(0, 172) / 16).rounded() * 16)
+            var pts = [p]
+            for _ in 0..<6 {
+                if rng.next() < 0.5 { p.x += CGFloat(Int(rng.range(-4, 5))) * 16 } else { p.y += CGFloat(Int(rng.range(-3, 4))) * 16 }
+                pts.append(p)
+            }
+            return pts
+        }
+        let offsets = (0..<14).map { _ in rng.next() }
+        return { ctx, t in
+            Art.fill(ctx, Art.c(0x03080a))
+            ctx.setStrokeColor(Art.c(color, 0.25)); ctx.setLineWidth(1.5)
+            for pts in paths { ctx.addLines(between: pts); ctx.strokePath(); for p in [pts.first!, pts.last!] { Art.glowDot(ctx, p, 2.5, Art.c(color, 0.5)) } }
+            for (i, pts) in paths.enumerated() {
+                var lens = [CGFloat](); var total: CGFloat = 0
+                for k in 1..<pts.count { let l = hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); lens.append(l); total += l }
+                guard total > 0 else { continue }
+                var d = CGFloat((t + offsets[i]).truncatingRemainder(dividingBy: 1)) * total
+                for k in 1..<pts.count {
+                    if d <= lens[k - 1] {
+                        let f = lens[k - 1] == 0 ? 0 : d / lens[k - 1]
+                        let p = CGPoint(x: pts[k - 1].x + (pts[k].x - pts[k - 1].x) * f, y: pts[k - 1].y + (pts[k].y - pts[k - 1].y) * f)
+                        Art.glowDot(ctx, p, 2.5, Art.c(color), glow: 10)
+                        break
+                    }
+                    d -= lens[k - 1]
+                }
+            }
+        }
+    }
+
+    static func digitalRain(_ color: UInt32) -> Draw {
+        var rng = SeededRandom(11)
+        let cols = 30
+        let glyphs = Array("ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ0123456789")
+        let speeds = (0..<cols).map { _ in Double(Int(rng.range(1, 3))) }
+        let offsets = (0..<cols).map { _ in rng.next() }
+        let lengths = (0..<cols).map { _ in Int(rng.range(6, 15)) }
+        let chars = (0..<cols).map { _ in (0..<20).map { _ in glyphs[Int(rng.next() * Double(glyphs.count)) % glyphs.count] } }
+        return { ctx, t in
+            Art.fill(ctx, Art.c(0x000300))
+            let colW = W / CGFloat(cols), rowH: CGFloat = 11.5
+            let rows = Int(H / rowH) + 1
+            let span = Double(rows + 16)
+            for c in 0..<cols {
+                let head = Int(((offsets[c] + t * speeds[c]).truncatingRemainder(dividingBy: 1)) * span) - 8
+                for k in 0..<lengths[c] {
+                    let row = head - k
+                    guard row >= 0, row < rows else { continue }
+                    let a = k == 0 ? 1 : max(0.1, 1 - Double(k) / Double(lengths[c]))
+                    Art.text(ctx, String(chars[c][(row + c) % 20]), size: 10, weight: .bold, design: .mono, color: k == 0 ? Art.c(0xeaffea) : Art.c(color, CGFloat(a)), at: CGPoint(x: CGFloat(c) * colW + colW / 2, y: CGFloat(row) * rowH + rowH / 2), glow: k == 0 ? Art.c(color) : nil, glowRadius: 6, maxWidth: 40)
+                }
+            }
+        }
+    }
+
+    static func glitch(_ text: String) -> Draw {
+        { ctx, t in
+            Art.fill(ctx, Art.c(0x07070b))
+            let frame = UInt64(t * 1000)
+            var rng = SeededRandom(frame)
+            let hard = rng.next() < 0.35
+            let dx = CGFloat(hard ? rng.range(3, 8) : 2)
+            ctx.saveGState(); ctx.setBlendMode(.screen)
+            Art.text(ctx, text, size: 38, design: .mono, color: Art.c(0xff0040), at: CGPoint(x: W / 2 - dx, y: H / 2))
+            Art.text(ctx, text, size: 38, design: .mono, color: Art.c(0x00e5ff), at: CGPoint(x: W / 2 + dx, y: H / 2))
+            Art.text(ctx, text, size: 38, design: .mono, color: Art.c(0xeeeeee), at: CGPoint(x: W / 2, y: H / 2))
+            ctx.restoreGState()
+            if hard, let img = ctx.makeImage() {
+                for _ in 0..<5 {
+                    let y = CGFloat(rng.range(0, 160)), h = CGFloat(rng.range(3, 14)), off = CGFloat(rng.range(-24, 24))
+                    ctx.saveGState()
+                    ctx.clip(to: CGRect(x: 0, y: y, width: W, height: h))
+                    ctx.translateBy(x: off, y: H); ctx.scaleBy(x: 1, y: -1)
+                    ctx.draw(img, in: CGRect(x: 0, y: 0, width: W, height: H))
+                    ctx.restoreGState()
+                }
+            }
+            for _ in 0..<40 { ctx.setFillColor(CGColor(gray: rng.next(), alpha: 0.25)); ctx.fill(CGRect(x: rng.range(0, 320), y: rng.range(0, 172), width: rng.range(2, 30), height: 1)) }
+            Art.scanlines(ctx, alpha: 0.15)
+        }
+    }
+
 }
