@@ -4,6 +4,7 @@
 #   scripts/build-app.sh                 # ad-hoc signed, for your own Mac
 #   VERSION=1.2.0 scripts/build-app.sh   # set the version shown in Finder / About
 #   SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" scripts/build-app.sh
+#   INSTALL=1 scripts/build-app.sh       # also copy the app into ~/Applications
 #   NOTARIZE=1 SIGN_IDENTITY=... APPLE_ID=... TEAM_ID=... APP_PASSWORD=... scripts/build-app.sh
 #                                        # Developer ID + Apple notarization (no Gatekeeper warning)
 #
@@ -98,6 +99,12 @@ ln -s /Applications "$STAGE/Applications"
 hdiutil create -quiet -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 rm -rf "$STAGE"
 
+if [[ "${INSTALL:-0}" == "1" ]]; then
+  mkdir -p "$HOME/Applications"
+  rm -rf "$HOME/Applications/$APP_NAME.app"
+  cp -R "$APP" "$HOME/Applications/"
+  echo "▸ Installed to ~/Applications/$APP_NAME.app"
+fi
 
 echo "✓ $APP"
 echo "✓ $ZIP"
