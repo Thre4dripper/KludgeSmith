@@ -54,6 +54,7 @@ final class AppModel {
 
     var activity: String?
     var banner: Banner?
+    var screenProgress: Double?
 
     struct Banner: Identifiable, Equatable {
         enum Kind { case success, error, info }
@@ -82,6 +83,7 @@ final class AppModel {
     private var lastVolume: Int?
     private var lightingWrite: Task<Void, Never>?
     private var pendingChanges: [(inout Profile) -> Void] = []
+    private var screenTask: Task<Void, Never>?
     private var activityToken: NSObjectProtocol?
     private var started = false
 
@@ -357,5 +359,33 @@ final class AppModel {
             if manual { show(error) }
         }
     }
+
+    // MARK: Screen
+
+    var isUploading: Bool { screenProgress != nil }
+
+    func uploadScreen(frames: [[UInt8]], delayMs: Int, label: String, preview: [CGImage] = [], previewMs: Int = 200,
+                      onSuccess: (() -> Void)? = nil) {
+        guard !readOnly, let kb = selected, screenTask == nil else { return }
+        screenProgress = 0
+        screenTask = Task {
+            defer { screenProgress = nil; screenTask = nil }
+            do {
+                try await kb.device.uploadScreen(frames: frames, delayMs: delayMs) { p in
+                    Task { @MainActor in if self.screenProgress != nil { self.screenProgress = p } }
+                }
+                onSuccess?()
+                notify("\(label) uploaded. The keyboard may show “loading” for a moment.")
+            } catch is CancellationError {
+                notify("Upload cancelled")
+            } catch S98Error.cancelled {
+                notify("Upload cancelled")
+            } catch {
+                show(error)
+            }
+        }
+    }
+
+    func cancelUpload() { screenTask?.cancel() }
 
 }
