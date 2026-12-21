@@ -28,6 +28,10 @@ final class ProEffects {
     private var scrollAcc = 0.0
     private var drops: [(x: Double, y: Double, born: Double, c: C3)] = []
     private var rainBase: [Double] = [0, 0, 0]
+    private var stars: [(x: Double, y: Double, vx: Double, vy: Double, born: Double, c: C3, b: Double)] = []
+    private var starMax = [Double](repeating: 0.1, count: Analyzer.bandCount)
+    private var starMin = [Double](repeating: 0, count: Analyzer.bandCount)
+    private var starLast = [Double](repeating: -1, count: Analyzer.bandCount)
     private var sparks: [Int: Double] = [:]
     private var powerBass = 0.0
     private var rng = SystemRandomNumberGenerator()
@@ -133,6 +137,31 @@ final class ProEffects {
                     let ring = exp(-pow((dist - r) / 0.035, 2)) * (1 - age / 0.7)
                     let core = age < 0.12 && dist < 0.03 ? 1.0 : 0
                     c = c.maxed(d.c * max(ring, core))
+                }
+                out[k.index] = c
+            }
+
+        case .stars:
+            // Nanoleaf-style frequency stars: a band jumping above its recent floor launches a moving light
+            for b in 0..<Analyzer.bandCount {
+                let p = Double(f.level[b])
+                starMax[b] = max(p, starMax[b] * pow(0.5, dt / 4))
+                starMin[b] = min(p, starMin[b] + dt * 0.3)
+                if p > starMin[b] + 0.7 * starMax[b], p > 0.25, time - starLast[b] > 0.15, stars.count < 30 {
+                    starLast[b] = time; starMin[b] = p
+                    stars.append(((Double(b) + 0.5) / Double(Analyzer.bandCount), Double.random(in: 0.6...1, using: &rng),
+                                  Double.random(in: -0.08...0.08, using: &rng), -Double.random(in: 0.5...0.9, using: &rng), time,
+                                  pal(Double(b) / Double(Analyzer.bandCount - 1)), 0.2 + 0.8 * min(1, p / max(0.01, starMax[b]))))
+                }
+            }
+            stars.removeAll { time - $0.born > 1.0 }
+            for k in keys {
+                var c = C3()
+                for st in stars {
+                    let age = time - st.born
+                    let x = st.x + st.vx * age, y = st.y + st.vy * age
+                    let d = hypot(k.nx - x, (k.ny - y) * 0.55)
+                    c = c.maxed(st.c * (st.b * exp(-pow(d / 0.03, 2)) * (1 - age)))
                 }
                 out[k.index] = c
             }
