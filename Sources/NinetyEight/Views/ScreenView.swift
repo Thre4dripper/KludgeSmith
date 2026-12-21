@@ -109,3 +109,68 @@ struct LibraryView: View {
         .buttonStyle(.plain)
     }
 }
+
+struct ArtCell: View {
+    let preset: ArtPreset
+    let selected: Bool
+    let action: () -> Void
+    @State private var hover = false
+    @State private var loop: [CGImage] = []
+    @State private var still: CGImage?
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                ZStack {
+                    Color.black
+                    if hover, !loop.isEmpty {
+                        TimelineView(.periodic(from: .now, by: Double(preset.loopMs) / Double(loop.count) / 1000)) { ctx in
+                            let i = Int(ctx.date.timeIntervalSinceReferenceDate * 1000 / (Double(preset.loopMs) / Double(loop.count))) % loop.count
+                            Image(decorative: loop[i], scale: 1).resizable()
+                        }
+                    } else if let still {
+                        Image(decorative: still, scale: 1).resizable()
+                    } else {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                .aspectRatio(320 / 172, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(selected ? Theme.accent2 : Color.white.opacity(hover ? 0.25 : 0.08), lineWidth: selected ? 2 : 1))
+                HStack {
+                    Text(preset.title).font(.callout.weight(.semibold)).lineLimit(1)
+                    Spacer()
+                    Image(systemName: preset.section.symbol).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(8)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(hover || selected ? 0.07 : 0.03)))
+            .scaleEffect(hover ? 1.015 : 1)
+            .animation(.easeOut(duration: 0.15), value: hover)
+        }
+        .buttonStyle(.plain)
+        .onHover { h in
+            hover = h
+            if h, loop.isEmpty { loadLoop() }
+        }
+        .task(id: preset.id) { await loadStill() }
+    }
+
+    private func loadStill() async {
+        if let s = ArtThumbCache.shared.stills[preset.id] { still = s; return }
+        let p = preset
+        let img = await Task.detached(priority: .utility) { ArtRenderer.frame(p, phase: 0.3, scale: 0.6) }.value
+        if let img { ArtThumbCache.shared.stills[p.id] = img; still = img }
+    }
+
+    private func loadLoop() {
+        if let l = ArtThumbCache.shared.loops[preset.id] { loop = l; return }
+        let p = preset
+        Task {
+            let frames = await Task.detached(priority: .userInitiated) { ArtRenderer.frames(p, count: 12, scale: 0.6).images }.value
+            ArtThumbCache.shared.storeLoop(p.id, frames)
+            loop = frames
+        }
+    }
+}
