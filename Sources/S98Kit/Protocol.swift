@@ -24,6 +24,7 @@ public enum S98Protocol {
         case setMacros = 0x05
         case setPerKeyColors = 0x06
         case setEffectColors = 0x0A
+        case factoryReset = 0x11
 
         case getInfo = 0x82
         case getProfile = 0x84
@@ -77,6 +78,8 @@ public enum S98Protocol {
         for a in actions { payload += [UInt8(a >> 24), UInt8((a >> 16) & 0xFF), UInt8((a >> 8) & 0xFF), UInt8(a & 0xFF)] }
         return packet(.setKeymatrix, arg1: UInt8((table << 2) | layer), payload: payload)
     }
+
+    public static func factoryReset() -> [UInt8] { packet(.factoryReset, payload: [0]) }
 }
 
 /// Info answer (`0x82`): password/ID bytes and firmware version.
