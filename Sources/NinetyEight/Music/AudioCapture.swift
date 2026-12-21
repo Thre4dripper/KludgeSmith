@@ -150,4 +150,31 @@ final class AudioCapture: @unchecked Sendable {
         return uid.takeRetainedValue() as String
     }
 
+    // MARK: Microphones
+
+    /// One AVAudioEngine per device (`nil` = the system's default input).
+    private func startMicrophone(device: InputDevice?, deliver: @escaping ([Float], [Float], Double) -> Void) throws {
+        let engine = AVAudioEngine()
+        let input = engine.inputNode
+        if let device {
+            guard let au = input.audioUnit else { throw Failure.mic("no audio unit for \(device.name)") }
+            var id = device.id
+            let st = AudioUnitSetProperty(au, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                                          &id, UInt32(MemoryLayout<AudioDeviceID>.size))
+            guard st == noErr else { throw Failure.mic("\(device.name) unavailable (\(st))") }
+        }
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw Failure.mic("\(device?.name ?? "input") has no signal format") }
+        let rate = format.sampleRate
+        if device == nil { sampleRate = rate }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            guard let ch = buffer.floatChannelData else { return }
+            let n = Int(buffer.frameLength), chans = Int(buffer.format.channelCount)
+            let left = Array(UnsafeBufferPointer(start: ch[0], count: n))
+            let right = chans > 1 ? Array(UnsafeBufferPointer(start: ch[1], count: n)) : left
+            deliver(left, right, rate)
+        }
+        do { try engine.start() } catch { throw Failure.mic("\(device?.name ?? "input"): \(error.localizedDescription)") }
+        engines.append(engine)
+    }
 }
