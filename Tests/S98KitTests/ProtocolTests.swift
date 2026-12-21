@@ -83,4 +83,21 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(KeyAction(l.defaultMatrix(.windows, .fn1)[12]).label, "My Computer")
     }
 
+    func testRGB565() {
+        let ctx = CGContext(data: nil, width: 320, height: 172, bitsPerComponent: 8, bytesPerRow: 1280,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: 320, height: 172))
+        let out = ScreenImage.rgb565(ctx.makeImage()!)!
+        XCTAssertEqual(out.count, 110_080)
+        XCTAssertEqual(Array(out.prefix(2)), [0xF8, 0x00])
+    }
+
+    func testPickFrames() {
+        let fast = ScreenImage.pickFrames(Array(repeating: 40, count: 50)) // 2 s of 40 ms frames
+        XCTAssertEqual(fast.indices.count, 11)
+        XCTAssertGreaterThanOrEqual(fast.msPerFrame, 180)
+        let slow = ScreenImage.pickFrames([500, 500, 500])
+        XCTAssertEqual(slow.indices, [0, 1, 2])
+    }
 }
