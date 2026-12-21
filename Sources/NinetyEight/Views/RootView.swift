@@ -81,6 +81,7 @@ extension RootView {
         case .lighting: LightingView()
         case .perKey: PerKeyView()
         case .keymap: KeymapView()
+        case .screen: ScreenView()
         case .clock: ClockView()
         }
     }
