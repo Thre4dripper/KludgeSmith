@@ -317,6 +317,17 @@ final class AppModel {
         await writeKeymap(table, layer)
     }
 
+    // MARK: Device settings
+
+    func factoryReset() async {
+        await perform("Factory reset…", success: "Keyboard reset to factory settings") { kb in
+            try await kb.device.factoryReset()
+            config.keymaps = [:]
+            try await Task.sleep(for: .seconds(1.5))
+            kb.profile = try await kb.device.profile()
+        }
+    }
+
     // MARK: Clock
 
     /// The keyboard keeps time on its own, so one sync per minute, on the minute, is plenty:
