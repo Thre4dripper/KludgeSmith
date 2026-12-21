@@ -34,6 +34,7 @@ final class ProEffects {
     private var starLast = [Double](repeating: -1, count: Analyzer.bandCount)
     private var sparks: [Int: Double] = [:]
     private var powerBass = 0.0
+    private var waterfall: [(hue: Double, rows: [Double])] = []
     private var rng = SystemRandomNumberGenerator()
 
 
@@ -164,6 +165,23 @@ final class ProEffects {
                     c = c.maxed(st.c * (st.b * exp(-pow(d / 0.03, 2)) * (1 - age)))
                 }
                 out[k.index] = c
+            }
+
+        case .waterfall:
+            // WLED waterfall: colour from the dominant pitch, rows by band, history scrolls left
+            // colour from the dominant pitch on a log scale, 80 Hz → start of the palette, 2 kHz → end
+            let hue = f.pitchHz > 0 ? min(1, max(0, (log10(f.pitchHz) - log10(80)) / (log10(2000) - log10(80)))) : 0.5
+            let rows = (0..<6).map { r -> Double in
+                let lo = r * Analyzer.bandCount / 6, hi = max(lo + 1, (r + 1) * Analyzer.bandCount / 6)
+                return Double(f.level[lo..<hi].max() ?? 0)
+            }
+            waterfall.append((hue, rows)); if waterfall.count > 21 { waterfall.removeFirst() }
+            for k in keys {
+                let i = waterfall.count - 1 - (20 - k.col)
+                guard i >= 0 else { out[k.index] = C3(); continue }
+                let w = waterfall[i]
+                let v = w.rows[5 - k.row]
+                out[k.index] = pal(w.hue) * (0.04 + pow(v, 1.2) * 0.96)
             }
 
         default:
