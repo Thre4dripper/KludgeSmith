@@ -167,6 +167,47 @@ struct MusicView: View {
         .onAppear { inputs = InputDevice.all() }
     }
 
+    // MARK: Speakers
+
+    private func speakerKeys(_ s: MusicSettings) -> (Int, Int) {
+        let l = s.speakerL >= 0 ? s.speakerL : Self.geo.nearestKey(MusicVisualizer.defaultSpeakerSpots.0.0, MusicVisualizer.defaultSpeakerSpots.0.1)
+        let r = s.speakerR >= 0 ? s.speakerR : Self.geo.nearestKey(MusicVisualizer.defaultSpeakerSpots.1.0, MusicVisualizer.defaultSpeakerSpots.1.1)
+        return (l, r)
+    }
+
+    private func placingName(_ id: String) -> String? {
+        if id == "speaker.L" { return "the left speaker" }
+        if id == "speaker.R" { return "the right speaker" }
+        return inputs.first { $0.uid == id }?.name
+    }
+
+    private func speakersCard(_ s: MusicSettings, _ spk: (Int, Int)) -> some View {
+        Card("Speakers on the keyboard", symbol: "hifispeaker.2.fill",
+             trailing: AnyView(Button("Reset spots") { model.config.music.speakerL = -1; model.config.music.speakerR = -1 }.buttonStyle(.pill))) {
+            HStack(spacing: 16) {
+                speakerRow("Left speaker", "speaker.L", key: spk.0)
+                speakerRow("Right speaker", "speaker.R", key: spk.1)
+            }
+            Text("Stereo effects come out of these two spots: each channel's beats burst from its own speaker. Try the Speakers and Speaker EQ modes.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func speakerRow(_ title: String, _ id: String, key: Int) -> some View {
+        HStack(spacing: 12) {
+            IconBadge(symbol: id == "speaker.L" ? "speaker.wave.2.fill" : "speaker.wave.2.fill", size: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.callout.weight(.medium))
+                Text("On key \(KeyLayout.s98.key(at: key)?.label ?? "?")").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(placing == id ? "Cancel" : "Place…") { placing = placing == id ? nil : id }
+                .buttonStyle(PillButtonStyle(kind: placing == id ? .primary : .secondary))
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.04)))
+    }
+
     // MARK: Mics
 
     private func micsCard(_ s: MusicSettings) -> some View {

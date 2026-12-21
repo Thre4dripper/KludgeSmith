@@ -124,6 +124,9 @@ struct MusicSettings: Codable, Equatable {
     var shiftSpeed: Double = 0.35          // 0…1
     var beatFlash: Double = 0.5            // 0…1
     var dynamics = true
+    /// Virtual speaker positions on the keyboard (matrix index; -1 = default spot).
+    var speakerL = -1
+    var speakerR = -1
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -135,6 +138,7 @@ struct MusicSettings: Codable, Equatable {
         stereo = v(.stereo, d.stereo); mics = v(.mics, d.mics)
         colorShift = v(.colorShift, d.colorShift); shiftSpeed = v(.shiftSpeed, d.shiftSpeed)
         beatFlash = v(.beatFlash, d.beatFlash); dynamics = v(.dynamics, d.dynamics)
+        speakerL = v(.speakerL, d.speakerL); speakerR = v(.speakerR, d.speakerR)
     }
 
     /// Colour along the palette, t in 0…1.
@@ -245,6 +249,18 @@ final class MusicVisualizer {
         positions = Dictionary(uniqueKeysWithValues: keys.map { ($0.index, ($0.nx, $0.ny)) })
     }
 
+    /// Key nearest to a normalised position.
+    func nearestKey(_ x: Double, _ y: Double) -> Int {
+        keys.min { hypot($0.nx - x, ($0.ny - y) * 0.55) < hypot($1.nx - x, ($1.ny - y) * 0.55) }?.index ?? 0
+    }
+    static let defaultSpeakerSpots = ((0.2, 0.55), (0.8, 0.55))
+
+    /// Normalised positions of the two virtual speakers.
+    func speakerSpots(_ s: MusicSettings) -> ((Double, Double), (Double, Double)) {
+        let l = positions[s.speakerL] ?? Self.defaultSpeakerSpots.0
+        let r = positions[s.speakerR] ?? Self.defaultSpeakerSpots.1
+        return (l, r)
+    }
 
     /// Equaliser peak caps (WLED GEQ style): jump to a new high, hold ~0.25 s, then fall one row every ~150 ms.
     private static func fall(_ peaks: inout [Double], _ hold: inout [Double], _ levels: [Float], dt: Double) {
@@ -403,6 +419,37 @@ final class MusicVisualizer {
                 let on = (value - up * 0.92) / 0.16
                 if abs(peak - up) < 0.12 && peak > 0.15 && on <= 0 { c = LightLayer.mix(s.colour(up), .white, 0.55) }
                 else { c = on > 0 ? scaled(s.colour(up), 0.35 + min(1, on) * 0.65) : scaled(s.colour(up), 0.05) }
+            case .speakers:
+                // Two speaker cones: glow grows with each channel's bass, treble shimmers at the rim.
+                let bl = Double(stereo ? inp.bassL : inp.bass), br = Double(stereo ? inp.bassR : inp.bass)
+                let hl = Double((stereo ? L : levels).suffix(6).reduce(0, +)) / 6, hr = Double((stereo ? R : levels).suffix(6).reduce(0, +)) / 6
+                func cone(_ sp: (Double, Double), _ bass: Double, _ treble: Double, _ hue: Double) -> (Double, RGB) {
+                    let d = hypot(k.nx - sp.0, (k.ny - sp.1) * 0.55)
+                    let radius = 0.05 + bass * 0.26
+                    let core = exp(-pow(d / max(0.02, radius), 2))
+                    let rim = exp(-pow((d - radius - 0.04) / 0.035, 2)) * treble
+                    let v = max(core, rim * 0.8)
+                    return (v, LightLayer.mix(s.colour(hue), .white, rim > core ? 0.35 : 0))
+                }
+                let a = cone(spL, bl, hl, 0.2), b = cone(spR, br, hr, 0.8)
+                var best = a.0 >= b.0 ? a : b
+                for r in ripples {
+                    let radius = (time - r.start) * 1.0
+                    let d = hypot(k.nx - r.x, (k.ny - r.y) * 0.55)
+                    let w = exp(-pow((d - radius) / 0.045, 2)) * max(0, 1 - (time - r.start) / 1.4)
+                    if w > best.0 { best = (w, s.colour(r.hue)) }
+                }
+                c = scaled(best.1, max(0.06, best.0))
+            case .speakerEQ:
+                // Sound waves: distance from each speaker = frequency (bass at the cone, treble outward).
+                func field(_ sp: (Double, Double), _ arr: [Float]) -> Double {
+                    let d = hypot(k.nx - sp.0, (k.ny - sp.1) * 0.55) / 0.42
+                    guard d < 1 else { return 0 }
+                    return lv(arr, d) * (1 - d * 0.35)
+                }
+                let a = field(spL, stereo ? L : levels), b = field(spR, stereo ? R : levels)
+                let d = min(hypot(k.nx - spL.0, (k.ny - spL.1) * 0.55), hypot(k.nx - spR.0, (k.ny - spR.1) * 0.55)) / 0.42
+                c = scaled(s.colour(min(1, d)), 0.06 + pow(max(a, b), 1.1) * 0.94)
             case .radial:
                 if stereo {
                     // two sound fields, one per speaker
