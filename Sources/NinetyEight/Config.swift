@@ -1,0 +1,35 @@
+import Foundation
+import S98Kit
+
+/// Everything the app owns locally. The keyboard can't report most of this back
+/// (this firmware refuses reads of colours and key maps), so this file is the source of truth.
+struct Config: Codable, Equatable {
+
+    init() {}
+
+    // Decode field by field so files written by older versions keep working.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Config()
+    }
+}
+
+enum ConfigStore {
+    static var url: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("NinetyEight", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("config.json")
+    }
+
+    static func load() -> Config {
+        guard let data = try? Data(contentsOf: url), let c = try? JSONDecoder().decode(Config.self, from: data) else { return Config() }
+        return c
+    }
+
+    static func save(_ c: Config) {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if let data = try? enc.encode(c) { try? data.write(to: url, options: .atomic) }
+    }
+}
