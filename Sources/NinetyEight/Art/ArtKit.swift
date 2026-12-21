@@ -163,3 +163,62 @@ struct SeededRandom {
     mutating func range(_ a: Double, _ b: Double) -> Double { a + (b - a) * next() }
 }
 
+// MARK: - Presets and rendering
+
+enum ArtSection: String, CaseIterable, Identifiable {
+    case gaming = "Gaming", retro = "Retro", cinema = "Cinema", space = "Space", nature = "Nature",
+         seasonal = "Seasonal", abstract = "Abstract", cyber = "Cyber", cute = "Cute", typography = "Typography",
+         stoic = "Stoic", minimal = "Minimal"
+    var id: String { rawValue }
+    var symbol: String {
+        switch self {
+        case .gaming: "gamecontroller.fill"
+        case .retro: "tv"
+        case .cinema: "film"
+        case .space: "moon.stars.fill"
+        case .nature: "leaf.fill"
+        case .seasonal: "gift.fill"
+        case .abstract: "scribble.variable"
+        case .cyber: "cpu"
+        case .cute: "pawprint.fill"
+        case .typography: "textformat"
+        case .stoic: "hourglass"
+        case .minimal: "circle.lefthalf.filled"
+        }
+    }
+}
+
+/// One library item. `draw(ctx, phase)` paints a frame; phase runs 0 ..< 1 over one loop.
+struct ArtPreset: Identifiable {
+    let id: String
+    let title: String
+    let section: ArtSection
+    /// Length of one loop in milliseconds (frames are spread evenly over it).
+    let loopMs: Int
+    let draw: (CGContext, Double) -> Void
+}
+
+enum ArtRenderer {
+    static func frame(_ p: ArtPreset, phase: Double, scale: CGFloat = 1) -> CGImage? {
+        let ctx = Art.context(scale: scale)
+        Art.fill(ctx, Art.c(0x000000))
+        p.draw(ctx, phase)
+        return ctx.makeImage()
+    }
+
+    /// `count` frames over one loop, plus the per-frame display time.
+    static func frames(_ p: ArtPreset, count: Int, scale: CGFloat = 1) -> (images: [CGImage], msPerFrame: Int) {
+        let n = max(1, count)
+        let imgs = (0..<n).compactMap { frame(p, phase: Double($0) / Double(n), scale: scale) }
+        return (imgs, max(ScreenImageTiming.minFrameMs, p.loopMs / n))
+    }
+
+    static func exportGIF(_ frames: [CGImage], msPerFrame: Int, to url: URL) -> Bool {
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.gif.identifier as CFString, frames.count, nil) else { return false }
+        CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        let props = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: Double(msPerFrame) / 1000]] as CFDictionary
+        for f in frames { CGImageDestinationAddImage(dest, f, props) }
+        return CGImageDestinationFinalize(dest)
+    }
+}
+
