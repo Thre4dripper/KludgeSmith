@@ -390,3 +390,126 @@ final class MusicVisualizer {
     }
 }
 
+/// Runs capture → analysis → colours → keyboard at 30 fps on a background queue.
+@MainActor
+@Observable
+final class MusicEngine {
+    var running = false
+    var error: String?
+    var fps = 0
+    /// Latest frame and band levels for the on-screen preview (~15 fps).
+    var preview = PerKeyColors(fill: .black)
+    var levels = [Float](repeating: 0, count: Analyzer.bandCount)
+    var balance: Double = 0                  // -1 left … +1 right
+    var micLevels: [String: Float] = [:]
+
+    private let capture = AudioCapture()
+
+    private let mono = Analyzer(), left = Analyzer(tempo: false), right = Analyzer(tempo: false)
+    private let visualizer = MusicVisualizer()
+    private let queue = DispatchQueue(label: "ninetyeight.music", qos: .userInteractive)
+    private var timer: DispatchSourceTimer?
+    private let shared = SharedState()
+
+    private final class SharedState: @unchecked Sendable {
+        let lock = NSLock()
+        var settings = MusicSettings()
+        var devices: [S98Device] = []
+        var correction = true
+        var meters: [String: VoiceMeter] = [:]
+    }
+
+    func update(settings: MusicSettings, devices: [S98Device], correction: Bool) {
+        shared.lock.lock()
+        shared.settings = settings; shared.devices = devices; shared.correction = correction
+        shared.lock.unlock()
+    }
+
+    func start(settings: MusicSettings, devices: [S98Device], correction: Bool) {
+        stop()
+        update(settings: settings, devices: devices, correction: correction)
+        mono.reset(); left.reset(); right.reset()
+        let mono = self.mono, left = self.left, right = self.right, shared = self.shared
+        capture.onStereo = { l, r, rate in
+            var m = l
+            for i in 0..<min(l.count, r.count) { m[i] = (l[i] + r[i]) / 2 }
+            mono.push(m, sampleRate: rate); left.push(l, sampleRate: rate); right.push(r, sampleRate: rate)
+        }
+        // microphones placed on keys
+        let placed = settings.mics.filter(\.enabled)
+        let available = InputDevice.all()
+        let devicesToOpen = placed.compactMap { p in available.first { $0.uid == p.uid } }
+        shared.lock.lock()
+        shared.meters = Dictionary(uniqueKeysWithValues: devicesToOpen.map { ($0.uid, VoiceMeter()) })
+        let meters = shared.meters
+        shared.lock.unlock()
+        capture.onMic = { uid, samples, rate in
+            meters[uid]?.push(samples)
+            mono.push(samples, sampleRate: rate)
+        }
+        do {
+            try capture.start(settings.source, mics: devicesToOpen)
+        } catch {
+            self.error = error.localizedDescription
+            return
+        }
+        error = nil
+        running = true
+        let start = Date()
+        var frames = 0, lastFpsAt = Date(), tick = 0
+        let t = DispatchSource.makeTimerSource(queue: queue)
+        t.schedule(deadline: .now(), repeating: .milliseconds(33), leeway: .milliseconds(4))
+        let visualizer = self.visualizer
+        t.setEventHandler { [weak self] in
+            shared.lock.lock()
+            let s = shared.settings, devices = shared.devices, correction = shared.correction, meters = shared.meters
+            shared.lock.unlock()
+            let sens = Float(s.sensitivity), sm = Float(s.smoothing)
+            let fM = mono.analyze(sensitivity: sens, smoothing: sm)
+            var input = MusicVisualizer.Input(fM)
+            if s.stereo && s.source == .system {
+                input = MusicVisualizer.Input(fM, left: left.analyze(sensitivity: sens, smoothing: sm),
+                                              right: right.analyze(sensitivity: sens, smoothing: sm))
+            }
+            if s.source == .mics {
+                input.voices = s.mics.filter(\.enabled).compactMap { p in
+                    guard let m = meters[p.uid], let pos = visualizer.positions[p.keyIndex] else { return nil }
+                    m.update(sensitivity: sens)
+                    return .init(nx: pos.0, ny: pos.1, level: Double(m.level), pitch: Double(m.pitch), onset: m.onset)
+                }
+            }
+            let colours = visualizer.frame(s, input, time: Date().timeIntervalSince(start))
+            let sendable = LEDColor.corrected(colours, enabled: correction)
+            for d in devices { d.stream(sendable) }
+            frames += 1; tick += 1
+            let now = Date()
+            var newFps: Int?
+            if now.timeIntervalSince(lastFpsAt) >= 1 { newFps = frames; frames = 0; lastFpsAt = now }
+            if tick % 2 == 0 {
+                let lv = input.levels
+                let eL = input.left.map { $0.reduce(0, +) } ?? 0, eR = input.right.map { $0.reduce(0, +) } ?? 0
+                let bal = eL + eR > 0.01 ? Double((eR - eL) / (eR + eL)) : 0
+                let mics = Dictionary(uniqueKeysWithValues: meters.map { ($0.key, $0.value.level) })
+                DispatchQueue.main.async {
+                    guard let self, self.running else { return }
+                    self.preview = colours; self.levels = lv; self.balance = bal; self.micLevels = mics
+                    if let newFps { self.fps = newFps }
+                }
+            }
+        }
+        t.resume()
+        timer = t
+    }
+
+    func stop() {
+        timer?.cancel(); timer = nil
+        capture.stop()
+        running = false
+        fps = 0
+        balance = 0
+        micLevels = [:]
+        preview = PerKeyColors(fill: .black)
+        levels = [Float](repeating: 0, count: Analyzer.bandCount)
+        // The keyboard returns to its normal effect by itself a moment after frames stop.
+    }
+}
