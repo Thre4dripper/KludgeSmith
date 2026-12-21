@@ -7,6 +7,7 @@
 #   NOTARIZE=1 SIGN_IDENTITY=... APPLE_ID=... TEAM_ID=... APP_PASSWORD=... scripts/build-app.sh
 #                                        # Developer ID + Apple notarization (no Gatekeeper warning)
 #
+# Output: dist/NinetyEight.app, dist/NinetyEight-<version>.zip, dist/NinetyEight-<version>.dmg
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -86,5 +87,18 @@ if [[ "${NOTARIZE:-0}" == "1" ]]; then
   rm -f "$NZIP"
 fi
 
+echo "▸ Packaging"
+ZIP="$DIST/$APP_NAME-$VERSION.zip"
+DMG="$DIST/$APP_NAME-$VERSION.dmg"
+rm -f "$ZIP" "$DMG"
+ditto -c -k --keepParent "$APP" "$ZIP"
+STAGE="$(mktemp -d)"
+cp -R "$APP" "$STAGE/"
+ln -s /Applications "$STAGE/Applications"
+hdiutil create -quiet -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+rm -rf "$STAGE"
+
 
 echo "✓ $APP"
+echo "✓ $ZIP"
+echo "✓ $DMG"
