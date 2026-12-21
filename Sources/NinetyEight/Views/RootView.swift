@@ -260,3 +260,41 @@ struct LightingView: View {
         }
     }
 }
+
+struct ColourSlotsCard: View {
+    @Environment(AppModel.self) private var model
+    let effect: LightingEffect
+
+    var body: some View {
+        let current = model.profile?.colourSlot(for: effect) ?? 0
+        Card("Colour", symbol: "paintpalette") {
+            Text("Click a swatch to use it; use the well under it to change its colour.").font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                ForEach(0..<7, id: \.self) { slot in
+                    let rgb = model.config.effectColors[effect, slot]
+                    VStack(spacing: 6) {
+                        Circle().fill(rgb.color)
+                            .frame(width: 32, height: 32)
+                            .overlay(Circle().strokeBorder(Color.white, lineWidth: current == slot ? 2.5 : 0))
+                            .shadow(color: rgb.color.opacity(0.8), radius: current == slot ? 9 : 0)
+                            .scaleEffect(current == slot ? 1.08 : 1)
+                            .animation(.spring(duration: 0.25), value: current)
+                            .onTapGesture { model.editLighting { $0.setColourSlot(slot, for: effect) } }
+                        ColorPicker("", selection: Binding(get: { rgb.color },
+                                                           set: { let v = RGB($0); if !v.isClose(to: rgb) { model.setEffectColour(v, slot: slot, for: effect) } }),
+                                    supportsOpacity: false)
+                            .labelsHidden()
+                            .scaleEffect(0.7)
+                    }
+                }
+            }
+            if effect.hasMulticolour {
+                SettingRow(symbol: "rainbow", title: "Multicolour", subtitle: "Cycle through all colours") {
+                    Toggle("", isOn: Binding(get: { current == 7 },
+                                             set: { on in model.editLighting { $0.setColourSlot(on ? 7 : 0, for: effect) } }))
+                        .toggleStyle(.switch).labelsHidden()
+                }
+            }
+        }
+    }
+}
