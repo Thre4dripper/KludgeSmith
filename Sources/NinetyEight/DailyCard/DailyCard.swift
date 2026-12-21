@@ -193,4 +193,48 @@ struct DailyCardView: View {
 
     private func temp(_ v: Double) -> String { "\(Int(v.rounded()))°" }
 
+    // MARK: Pieces
+
+    @ViewBuilder private func weatherIcon(_ size: CGFloat) -> some View {
+        if let w = data.weather {
+            Image(systemName: w.symbol).symbolRenderingMode(.multicolor).font(.system(size: size))
+        } else {
+            Image(systemName: "cloud.sun").font(.system(size: size)).foregroundStyle(pal.secondary)
+        }
+    }
+
+    private var hiLo: String { data.weather.map { "\(temp($0.tempMax)) / \(temp($0.tempMin))" } ?? "Add a city" }
+
+    @ViewBuilder private func chip(_ symbol: String, _ text: String, multicolor: Bool = false) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbol).symbolRenderingMode(multicolor ? .multicolor : .monochrome)
+                .foregroundStyle(multicolor ? AnyShapeStyle(.primary) : AnyShapeStyle(accent))
+            Text(text)
+        }
+        .font(f(9.5, .semibold))
+        .padding(.horizontal, 6).padding(.vertical, 3)
+        .background(Capsule().fill(pal.text.opacity(0.10)))
+    }
+
+    @ViewBuilder private var progressBar: some View {
+        HStack(spacing: 6) {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(pal.text.opacity(0.15))
+                    Capsule().fill(accent).frame(width: g.size.width * yearFraction)
+                }
+            }
+            .frame(height: 4)
+            Text("\(Int((yearFraction * 100).rounded()))%").font(f(8.5, .bold)).foregroundStyle(pal.secondary)
+        }
+    }
+
+    @ViewBuilder private var infoChips: some View {
+        HStack(spacing: 4) {
+            if cfg.showWeather, let w = data.weather { chip(w.symbol, "\(temp(w.tempMax))/\(temp(w.tempMin))", multicolor: true) }
+            if cfg.showSun, let w = data.weather { chip("sunrise.fill", time(w.sunrise)); chip("sunset.fill", time(w.sunset)) }
+            if cfg.showMoon { chip(Moon.symbol(moonPhase), cfg.showWeather && cfg.showSun ? "" : Moon.name(moonPhase)) }
+        }
+    }
+
 }
