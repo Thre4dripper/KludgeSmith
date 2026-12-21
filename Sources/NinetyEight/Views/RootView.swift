@@ -79,6 +79,7 @@ extension RootView {
     @ViewBuilder var pageBody: some View {
         switch page {
         case .lighting: LightingView()
+        case .perKey: PerKeyView()
         }
     }
 }
