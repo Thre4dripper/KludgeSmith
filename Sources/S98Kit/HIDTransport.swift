@@ -175,3 +175,96 @@ public final class S98Connection: @unchecked Sendable, Identifiable {
     }
 }
 
+// MARK: - All keyboards
+
+/// Watches USB for S98 keyboards and opens each one's settings channel.
+/// Lives on the main thread: callbacks and `onChange` arrive there.
+public final class S98Hub: @unchecked Sendable {
+    public private(set) var connections: [S98Connection] = []
+    /// Keyboards that are plugged in but macOS refused to open (Input Monitoring not granted).
+    public private(set) var blocked: [IOHIDDevice] = []
+    public var onChange: (() -> Void)?
+
+    private let manager: IOHIDManager
+
+    public init() {
+        manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+    }
+
+    public static var accessGranted: Bool {
+        IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+    }
+
+    /// Shows the system prompt the first time; afterwards the user must use System Settings.
+    @discardableResult
+    public static func requestAccess() -> Bool { IOHIDRequestAccess(kIOHIDRequestTypeListenEvent) }
+
+    public func start() {
+        // Match only the vendor interface (usage page 0xFF00) of every known S98 model.
+        let matches = S98Model.all.map { m -> [String: Any] in
+            [kIOHIDVendorIDKey: S98Protocol.vendorID, kIOHIDProductIDKey: m.productID,
+             kIOHIDDeviceUsagePageKey: 0xFF00, kIOHIDDeviceUsageKey: 0x01]
+        }
+        IOHIDManagerSetDeviceMatchingMultiple(manager, matches as CFArray)
+        let ctx = Unmanaged.passUnretained(self).toOpaque()
+        IOHIDManagerRegisterDeviceMatchingCallback(manager, { ctx, _, _, dev in
+            guard let ctx else { return }
+            Unmanaged<S98Hub>.fromOpaque(ctx).takeUnretainedValue().attach(dev)
+        }, ctx)
+        IOHIDManagerRegisterDeviceRemovalCallback(manager, { ctx, _, _, dev in
+            guard let ctx else { return }
+            Unmanaged<S98Hub>.fromOpaque(ctx).takeUnretainedValue().detach(dev)
+        }, ctx)
+        IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
+    }
+
+    /// Try the blocked keyboards again (after the user granted access).
+    public func retryBlocked() {
+        let pending = blocked
+        blocked.removeAll()
+        pending.forEach(attach)
+        onChange?()
+    }
+
+    private func intProp(_ dev: IOHIDDevice, _ key: String) -> Int {
+        (IOHIDDeviceGetProperty(dev, key as CFString) as? NSNumber)?.intValue ?? 0
+    }
+
+    private func registryID(_ dev: IOHIDDevice) -> UInt64 {
+        var id: UInt64 = 0
+        IORegistryEntryGetRegistryEntryID(IOHIDDeviceGetService(dev), &id)
+        return id
+    }
+
+    private func attach(_ dev: IOHIDDevice) {
+        guard intProp(dev, kIOHIDMaxFeatureReportSizeKey) >= S98Protocol.reportLength - 1 else { return }
+        let id = registryID(dev)
+        guard !connections.contains(where: { $0.id == id }) else { return }
+        let r = IOHIDDeviceOpen(dev, IOOptionBits(kIOHIDOptionsTypeNone))
+        guard r == kIOReturnSuccess else {
+            if !blocked.contains(where: { CFEqual($0, dev) }) { blocked.append(dev) }
+            onChange?()
+            return
+        }
+        let conn = S98Connection(device: dev, id: id, productID: intProp(dev, kIOHIDProductIDKey),
+                                 locationID: intProp(dev, kIOHIDLocationIDKey))
+        let ctx = Unmanaged.passUnretained(conn).toOpaque()
+        IOHIDDeviceRegisterInputReportCallback(dev, conn.inputBuffer, 64, { ctx, _, _, _, reportID, report, length in
+            guard let ctx else { return }
+            let bytes = [UInt8(truncatingIfNeeded: reportID)] + Array(UnsafeBufferPointer(start: report, count: length))
+            Unmanaged<S98Connection>.fromOpaque(ctx).takeUnretainedValue().received(bytes)
+        }, ctx)
+        connections.append(conn)
+        connections.sort { $0.locationID < $1.locationID }
+        onChange?()
+    }
+
+    private func detach(_ dev: IOHIDDevice) {
+        blocked.removeAll { CFEqual($0, dev) }
+        if let i = connections.firstIndex(where: { CFEqual($0.device, dev) }) {
+            connections[i].markClosed()
+            connections.remove(at: i)
+        }
+        onChange?()
+    }
+}
