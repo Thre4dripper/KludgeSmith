@@ -139,3 +139,50 @@ struct DeviceView: View {
     }
 }
 
+// MARK: - App settings (available without a keyboard)
+
+struct AppSettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var access = S98Hub.accessGranted
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            PageHeader(title: "App Settings", subtitle: "NinetyEight itself.")
+
+            HStack(alignment: .top, spacing: 18) {
+                Card("General", symbol: "gearshape") {
+                    SettingRow(symbol: "power", title: "Open at login", subtitle: "Keeps the screen clock synced from the menu bar.") {
+                        Toggle("", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+                            .toggleStyle(.switch).labelsHidden()
+                    }
+                    SettingRow(symbol: "hand.raised.fill", title: "Input Monitoring",
+                               subtitle: access ? "Allowed" : "Needed to talk to the keyboard") {
+                        Button(access ? "Review" : "Allow…") { model.openPrivacySettings() }.buttonStyle(access ? .pill : .pillPrimary)
+                    }
+                    SettingRow(symbol: "doc.text", title: "Settings file", subtitle: "Colours and key maps the app keeps for you.") {
+                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([ConfigStore.url]) }.buttonStyle(.pill)
+                    }
+                }
+                Card("About", symbol: "sparkles") {
+                    HStack(spacing: 14) {
+                        AppIconView(size: 64)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("NinetyEight").font(.system(.title2, design: .rounded).weight(.bold))
+                            Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                    Text("An unofficial macOS companion for the RK Royal Kludge S98. Not affiliated with RK.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                .frame(width: 420)
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                access = S98Hub.accessGranted
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+}

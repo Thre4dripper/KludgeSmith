@@ -84,6 +84,7 @@ extension RootView {
         case .screen: ScreenView()
         case .clock: ClockView()
         case .keyboard: DeviceView()
+        case .app: AppSettingsView()
         }
     }
 }
