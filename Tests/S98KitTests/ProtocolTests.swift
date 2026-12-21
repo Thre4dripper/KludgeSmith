@@ -16,6 +16,16 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(r[1], 0x82)
     }
 
+    func testKeymatrixArgAndEncoding() {
+        var m = [UInt32](repeating: 0, count: 126)
+        m[0] = 0x0000_0029
+        m[59] = 0x0D00_0000
+        let p = S98Protocol.setKeymatrix(m, table: 1, layer: 2)
+        XCTAssertEqual(Array(p.prefix(7)), [0x03, 0x06, 0, 1, 0, 0xF8, 0x01])
+        XCTAssertEqual(Array(p[7..<11]), [0, 0, 0, 0x29])
+        XCTAssertEqual(Array(p[(7 + 59 * 4)..<(7 + 60 * 4)]), [0x0D, 0, 0, 0])
+    }
+
     func testAnswerValidationRejectsStatusPackets() {
         let req = S98Protocol.getProfile()
         // What this firmware returns for unsupported reads: a status packet.
@@ -55,6 +65,16 @@ final class ProtocolTests: XCTestCase {
     func testTablesSizes() {
         XCTAssertEqual(EffectColorTable().bytes.count, 420)
         XCTAssertEqual(PerKeyColors().bytes.count, 378)
+    }
+
+    func testLayout() {
+        let l = KeyLayout.s98
+        XCTAssertEqual(l.keys.count, 98)
+        XCTAssertEqual(l.key(at: KeyLayout.fnIndex)?.label, "Fn")
+        XCTAssertEqual(l.defaultMatrix(.windows, .base)[KeyLayout.fnIndex], 0x0D00_0000)
+        XCTAssertEqual(l.defaultMatrix(.windows, .base)[11], 0x0008_0000) // Win
+        XCTAssertEqual(l.defaultMatrix(.mac, .base)[11], 0x0004_0000)     // Mac table swaps Win/Alt
+        XCTAssertEqual(KeyAction(l.defaultMatrix(.windows, .fn1)[12]).label, "My Computer")
     }
 
 }

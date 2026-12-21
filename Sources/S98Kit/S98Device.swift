@@ -54,4 +54,17 @@ public final class S98Device: @unchecked Sendable, Identifiable {
         guard model.verified else { throw S98Error.unsupported("Per-key colours are only enabled for the US S98 layout.") }
         try await run { try self.checkWrite(S98Protocol.setPerKeyColors(perKey)) }
     }
+
+    public func write(keymatrix: [UInt32], table: KeyTable, layer: KeyLayer) async throws {
+        guard model.verified else { throw S98Error.unsupported("Key mapping is only enabled for the US S98 layout.") }
+        // Verified on firmware 2117: Mac mode ignores table 1, so writing it only adds flash wear.
+        guard table == .windows else { throw S98Error.unsupported("Mac mode can't be remapped on this firmware. Use Windows mode (Fn + A).") }
+        var m = keymatrix
+        // Safety: never send a layer that has lost the Fn key, or a nearly empty base layer.
+        m[KeyLayout.fnIndex] = KeyLayout.s98.defaultMatrix(table, layer)[KeyLayout.fnIndex]
+        if layer == .base {
+            guard m.filter({ $0 != 0 }).count >= 80 else { throw S98Error.unsafe("Refusing to write a mostly empty base layer.") }
+        }
+        try await run { try self.checkWrite(S98Protocol.setKeymatrix(m, table: table.rawValue, layer: layer.rawValue)) }
+    }
 }

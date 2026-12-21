@@ -19,7 +19,9 @@ public enum S98Protocol {
     public static let maxPayload = 512
 
     public enum Command: UInt8 {
+        case setKeymatrix = 0x03
         case setProfile = 0x04
+        case setMacros = 0x05
         case setPerKeyColors = 0x06
         case setEffectColors = 0x0A
 
@@ -66,6 +68,15 @@ public enum S98Protocol {
     public static func setProfile(_ p: Profile) -> [UInt8] { packet(.setProfile, payload: p.bytes) }
     public static func setEffectColors(_ t: EffectColorTable) -> [UInt8] { packet(.setEffectColors, payload: t.bytes) }
     public static func setPerKeyColors(_ c: PerKeyColors) -> [UInt8] { packet(.setPerKeyColors, payload: c.bytes) }
+
+    /// table: 0 Windows, 1 Mac. layer: 0 base, 1 Fn1, 2 Fn2, 3 tap.
+    public static func setKeymatrix(_ actions: [UInt32], table: Int, layer: Int) -> [UInt8] {
+        precondition(actions.count == KeyLayout.matrixSize)
+        var payload = [UInt8]()
+        payload.reserveCapacity(actions.count * 4)
+        for a in actions { payload += [UInt8(a >> 24), UInt8((a >> 16) & 0xFF), UInt8((a >> 8) & 0xFF), UInt8(a & 0xFF)] }
+        return packet(.setKeymatrix, arg1: UInt8((table << 2) | layer), payload: payload)
+    }
 }
 
 /// Info answer (`0x82`): password/ID bytes and firmware version.
