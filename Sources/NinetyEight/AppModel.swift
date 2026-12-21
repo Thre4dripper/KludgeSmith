@@ -260,6 +260,20 @@ final class AppModel {
         }
     }
 
+    // MARK: Key map
+
+    func writeKeymap(_ table: KeyTable, _ layer: KeyLayer) async {
+        let m = config.matrix(table, layer)
+        await perform("Writing \(table.name) \(layer.name) layer…", success: "\(table.name) \(layer.name) layer saved to the keyboard") { kb in
+            try await kb.device.write(keymatrix: m, table: table, layer: layer)
+        }
+    }
+
+    func resetKeymap(_ table: KeyTable, _ layer: KeyLayer) async {
+        config.keymaps[Config.key(table, layer)] = nil
+        await writeKeymap(table, layer)
+    }
+
                 await self.refreshProfilesQuietly()
 
     /// Pick up changes made with Fn shortcuts on the keyboard itself (read-only, skipped while busy).

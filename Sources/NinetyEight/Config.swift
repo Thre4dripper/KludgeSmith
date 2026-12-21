@@ -10,6 +10,8 @@ struct Config: Codable, Equatable {
     var layers: LayerStack?
     /// Gamma-correct colours before sending so LEDs match the screen.
     var colorCorrection = true
+    /// Edited key matrices, keyed "win-0", "mac-1"… Missing = factory default.
+    var keymaps: [String: [UInt32]] = [:]
     /// Registry ID is not stable across replugs; remember the USB port of the last selected keyboard.
     var lastSelectedLocation: Int?
 
@@ -23,7 +25,14 @@ struct Config: Codable, Equatable {
         perKey = (try? c.decodeIfPresent(PerKeyColors.self, forKey: .perKey)) ?? d.perKey
         layers = try? c.decodeIfPresent(LayerStack.self, forKey: .layers)
         colorCorrection = (try? c.decodeIfPresent(Bool.self, forKey: .colorCorrection)) ?? d.colorCorrection
+        keymaps = (try? c.decodeIfPresent([String: [UInt32]].self, forKey: .keymaps)) ?? d.keymaps
         lastSelectedLocation = try? c.decodeIfPresent(Int.self, forKey: .lastSelectedLocation)
+    }
+
+    static func key(_ t: KeyTable, _ l: KeyLayer) -> String { "\(t == .windows ? "win" : "mac")-\(l.rawValue)" }
+
+    func matrix(_ t: KeyTable, _ l: KeyLayer) -> [UInt32] {
+        keymaps[Self.key(t, l)] ?? KeyLayout.s98.defaultMatrix(t, l)
     }
 }
 
