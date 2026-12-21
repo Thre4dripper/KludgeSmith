@@ -143,3 +143,132 @@ struct SettingRow<Control: View>: View {
         .padding(.vertical, 2)
     }
 }
+
+// MARK: - Buttons
+
+struct PillButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary, destructive }
+    var kind: Kind = .secondary
+    var expand = false
+    @Environment(\.isEnabled) private var enabled
+    @State private var hover = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.semibold))
+            .padding(.horizontal, 16).padding(.vertical, 9)
+            .frame(maxWidth: expand ? .infinity : nil)
+            .foregroundStyle(kind == .secondary ? Color.primary : Color.white)
+            .background(
+                Capsule().fill(fill)
+                    .brightness(configuration.isPressed ? -0.08 : (hover ? 0.06 : 0))
+            )
+            .overlay(Capsule().strokeBorder(Color.white.opacity(kind == .secondary ? 0.12 : 0.22)))
+            .shadow(color: kind == .primary && enabled ? Theme.accent.opacity(hover ? 0.55 : 0.35) : .clear, radius: 10, y: 3)
+            .opacity(enabled ? 1 : 0.4)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .onHover { hover = $0 }
+            .animation(.easeOut(duration: 0.15), value: hover)
+    }
+
+    private var fill: AnyShapeStyle {
+        switch kind {
+        case .primary: AnyShapeStyle(Theme.gradient)
+        case .secondary: AnyShapeStyle(Color.white.opacity(0.08))
+        case .destructive: AnyShapeStyle(LinearGradient(colors: [Color.red.opacity(0.85), Theme.pink.opacity(0.85)], startPoint: .leading, endPoint: .trailing))
+        }
+    }
+}
+
+extension ButtonStyle where Self == PillButtonStyle {
+    static var pill: PillButtonStyle { PillButtonStyle() }
+    static var pillPrimary: PillButtonStyle { PillButtonStyle(kind: .primary) }
+    static var pillDestructive: PillButtonStyle { PillButtonStyle(kind: .destructive) }
+    static func pill(_ kind: PillButtonStyle.Kind, expand: Bool) -> PillButtonStyle { PillButtonStyle(kind: kind, expand: expand) }
+}
+
+/// Selectable tile with hover feedback (effects, quick actions).
+struct Tile<Content: View>: View {
+    let selected: Bool
+    let action: () -> Void
+    @ViewBuilder var content: Content
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            content
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 12).padding(.vertical, 11)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(selected ? AnyShapeStyle(Theme.gradient.opacity(0.45)) : AnyShapeStyle(Color.white.opacity(hover ? 0.09 : 0.045))))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(selected ? Color.white.opacity(0.35) : Color.white.opacity(hover ? 0.12 : 0.05)))
+                .shadow(color: selected ? Theme.accent.opacity(0.35) : .clear, radius: 10)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.15), value: hover)
+        .animation(.spring(duration: 0.3), value: selected)
+    }
+}
+
+/// Segmented control with a sliding gradient pill.
+struct PillPicker<T: Hashable>: View {
+    let options: [T]
+    @Binding var selection: T
+    let label: (T) -> String
+    @Namespace private var ns
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.self) { o in
+                Text(label(o))
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(selection == o ? Color.white : Color.secondary)
+                    .padding(.horizontal, 14).padding(.vertical, 7)
+                    .background {
+                        if selection == o {
+                            Capsule().fill(Theme.gradient.opacity(0.75)).matchedGeometryEffect(id: "pill", in: ns)
+                        }
+                    }
+                    .contentShape(Capsule())
+                    .onTapGesture { selection = o }
+            }
+        }
+        .animation(.spring(duration: 0.3), value: selection)   // animate only the pill, never the content it switches
+        .padding(3)
+        .background(Capsule().fill(Color.white.opacity(0.06)))
+        .overlay(Capsule().strokeBorder(Theme.stroke))
+    }
+}
+
+/// Discrete level control drawn as segments (brightness 0–5, speed 0–4).
+struct LevelPicker: View {
+    let label: String
+    let symbol: String
+    let levels: Int
+    @Binding var value: Int
+    var enabled = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Label(label, systemImage: symbol).font(.subheadline.weight(.medium))
+                Spacer()
+                Text(enabled ? "\(value) / \(levels)" : "—").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 5) {
+                ForEach(0...levels, id: \.self) { i in
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(i <= value && enabled ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Color.white.opacity(0.08)))
+                        .frame(height: 12)
+                        .shadow(color: i <= value && enabled ? Theme.accent.opacity(0.4) : .clear, radius: 4)
+                        .contentShape(Rectangle())
+                        .onTapGesture { if enabled { value = i } }
+                }
+            }
+        }
+        .opacity(enabled ? 1 : 0.45)
+    }
+}
