@@ -106,6 +106,8 @@ struct MusicSettings: Codable, Equatable {
     var accent = RGB(120, 90, 255)
     var sensitivity: Double = 1.0
     var smoothing: Double = 0.65
+    /// Left speaker drives the left half of the keyboard, right speaker the right half.
+    var stereo = true
     // Effects applied on top of every mode
     var colorShift = true
     var shiftSpeed: Double = 0.35          // 0…1
@@ -119,6 +121,7 @@ struct MusicSettings: Codable, Equatable {
         func v<T: Decodable>(_ k: CodingKeys, _ def: T) -> T { (try? c.decodeIfPresent(T.self, forKey: k)) ?? def }
         source = v(.source, d.source); mode = v(.mode, d.mode); palette = v(.palette, d.palette)
         accent = v(.accent, d.accent); sensitivity = v(.sensitivity, d.sensitivity); smoothing = v(.smoothing, d.smoothing)
+        stereo = v(.stereo, d.stereo); mics = v(.mics, d.mics)
         colorShift = v(.colorShift, d.colorShift); shiftSpeed = v(.shiftSpeed, d.shiftSpeed)
         beatFlash = v(.beatFlash, d.beatFlash); dynamics = v(.dynamics, d.dynamics)
     }

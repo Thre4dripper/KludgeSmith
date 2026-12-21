@@ -225,3 +225,24 @@ struct SpectrumBars: View {
         }
     }
 }
+
+/// Left/right balance of the music.
+struct BalanceMeter: View {
+    let balance: Double
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("L").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+            GeometryReader { g in
+                ZStack {
+                    Capsule().fill(Color.white.opacity(0.08))
+                    Rectangle().fill(Color.white.opacity(0.25)).frame(width: 1)
+                    Circle().fill(Theme.gradient).frame(width: 12, height: 12)
+                        .offset(x: CGFloat(max(-1, min(1, balance))) * (g.size.width / 2 - 6))
+                        .shadow(color: Theme.accent2, radius: 6)
+                }
+            }
+            .frame(height: 12)
+            Text("R").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+        }
+    }
+}
