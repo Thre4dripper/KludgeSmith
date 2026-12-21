@@ -103,4 +103,67 @@ enum Gen {
         }
     }
 
+    // MARK: Space
+
+    static func starfield(tint: UInt32, streaks: Bool, bg: UInt32 = 0x02030a) -> Draw {
+        var rng = SeededRandom(7)
+        let stars = (0..<190).map { _ in (rng.range(-1, 1), rng.range(-1, 1), rng.next()) }
+        return { ctx, t in
+            Art.fill(ctx, Art.c(bg))
+            Art.radialGlow(ctx, CGPoint(x: W / 2, y: H / 2), 120, Art.c(tint, 0.10))
+            ctx.setLineCap(.round)
+            for (x, y, z0) in stars {
+                var z = (z0 - t).truncatingRemainder(dividingBy: 1); if z <= 0 { z += 1 }
+                func proj(_ z: Double) -> CGPoint {
+                    let k = 0.14 / max(z, 0.02)
+                    return CGPoint(x: W / 2 + CGFloat(x * k) * W * 0.6, y: H / 2 + CGFloat(y * k) * W * 0.6)
+                }
+                let p = proj(z)
+                guard p.x > -20, p.x < W + 20, p.y > -20, p.y < H + 20 else { continue }
+                let b = CGFloat(min(1, (1 - z) * 1.3))
+                let col = Art.mix(Art.c(0xffffff), Art.c(tint), 0.4).copy(alpha: b)!
+                if streaks {
+                    let q = proj(z + 0.07)
+                    ctx.setStrokeColor(col); ctx.setLineWidth(0.5 + b * 1.8)
+                    ctx.move(to: q); ctx.addLine(to: p); ctx.strokePath()
+                } else {
+                    Art.glowDot(ctx, p, 0.4 + b * 1.6, col, glow: b * 4)
+                }
+            }
+        }
+    }
+
+    static func planet(_ a: UInt32, _ b: UInt32, ring: UInt32) -> Draw {
+        var rng = SeededRandom(21)
+        let stars = (0..<70).map { _ in (rng.range(0, 320), rng.range(0, 172), rng.next()) }
+        return { ctx, t in
+            Art.fill(ctx, Art.c(0x03030c))
+            for (x, y, ph) in stars {
+                let tw = 0.35 + 0.65 * (0.5 + 0.5 * sin((t + ph) * tau * 2))
+                Art.glowDot(ctx, CGPoint(x: x, y: y), 0.9, Art.c(0xffffff, CGFloat(tw)), glow: 2)
+            }
+            let c = CGPoint(x: W / 2, y: H / 2 + 6), r: CGFloat = 44
+            Art.radialGlow(ctx, c, 90, Art.c(a, 0.25))
+            ctx.saveGState()
+            ctx.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)); ctx.clip()
+            Art.vGradient(ctx, [Art.c(a), Art.c(b)], from: c.y - r, to: c.y + r)
+            for i in 0..<6 {
+                let y = c.y - r + CGFloat(i) * 15 + 6
+                let off = CGFloat(sin((t + Double(i) * 0.13) * tau)) * 10
+                ctx.setFillColor(Art.c(0xffffff, 0.08)); ctx.fill(CGRect(x: c.x - r + off, y: y, width: 2 * r, height: 5))
+            }
+            Art.radialGlow(ctx, CGPoint(x: c.x + 26, y: c.y + 20), 70, CGColor(gray: 0, alpha: 0.55))
+            ctx.restoreGState()
+            ctx.saveGState()
+            ctx.translateBy(x: c.x, y: c.y); ctx.rotate(by: -0.25)
+            ctx.setStrokeColor(Art.c(ring, 0.85)); ctx.setLineWidth(3)
+            ctx.addEllipse(in: CGRect(x: -86, y: -16, width: 172, height: 32)); ctx.strokePath()
+            ctx.setStrokeColor(Art.c(ring, 0.4)); ctx.setLineWidth(6)
+            ctx.addEllipse(in: CGRect(x: -100, y: -21, width: 200, height: 42)); ctx.strokePath()
+            ctx.restoreGState()
+            let ma = t * tau
+            Art.glowDot(ctx, CGPoint(x: c.x + CGFloat(cos(ma)) * 120, y: c.y + CGFloat(sin(ma)) * 32), 4, Art.c(0xdddddd), glow: 6)
+        }
+    }
+
 }

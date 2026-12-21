@@ -25,6 +25,16 @@ enum ArtLibrary {
         add("Bouncing 98", .retro, ms: 6000, Gen.bounce("98"))
         add("Bouncing Hi", .retro, ms: 6000, Gen.bounce("HI!"))
 
+        // Space
+        add("Warp Speed", .space, ms: 1600, Gen.starfield(tint: 0x9fd3ff, streaks: true))
+        add("Hyperdrive Gold", .space, ms: 1600, Gen.starfield(tint: 0xffd27a, streaks: true))
+        add("Starfield", .space, ms: 3000, Gen.starfield(tint: 0xffffff, streaks: false))
+        add("Nebula Drift", .space, ms: 3000, Gen.starfield(tint: 0xff7ad9, streaks: false, bg: 0x0d0218))
+        add("Deep Blue Stars", .space, ms: 3000, Gen.starfield(tint: 0x7ab8ff, streaks: false, bg: 0x020818))
+        add("Ringed Planet", .space, ms: 4000, Gen.planet(0xf0a35e, 0x7a3b1e, ring: 0xf6d7a7))
+        add("Ice Giant", .space, ms: 4000, Gen.planet(0x7fe3ff, 0x1d4f8a, ring: 0xcfefff))
+        add("Violet World", .space, ms: 4000, Gen.planet(0xc29bff, 0x3b1a6e, ring: 0xffc6ff))
+
         return out
     }
 }
