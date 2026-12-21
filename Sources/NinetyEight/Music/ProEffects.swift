@@ -37,8 +37,17 @@ final class ProEffects {
     private var waterfall: [(hue: Double, rows: [Double])] = []
     private var barHue = 0.0
     private var lastBarBeat = -1
+    private var strobe = 0.0
+    private var lastStrobe = -10.0
     private var rng = SystemRandomNumberGenerator()
 
+    // auto show
+    private(set) var scene: MusicSettings.Mode = .energy
+    private var sceneStartBeat = 0
+    private var sceneStartTime = 0.0
+    private var grooveIndex = 0
+    private var appliedSection: AnalysisFrame.Section = .groove
+    private static let grooveScenes: [MusicSettings.Mode] = [.power, .bpmBar, .stars, .spectrum, .wavelength, .waterfall]
 
     init(keys: [Key]) {
         self.keys = keys
@@ -55,6 +64,30 @@ final class ProEffects {
         var out = [Int: C3]()
 
         switch mode {
+        case .autoShow:
+            directScene(f, time: time)
+            var sub: PerKeyColors?
+            switch scene {
+            case .spectrum: sub = spectrum()
+            default: sub = render(scene, s, f: f, fl: fl, fr: fr, time: time, dt: dt, spectrum: spectrum)
+            }
+            guard var res = sub else { return nil }
+            // drop: kick strobes (≥ 333 ms apart when reducing flashing) + hi-hat sparkles
+            if f.section == .drop {
+                if f.kick, time - lastStrobe >= (s.reduceFlashing ? 0.34 : 0.2) { strobe = 1; lastStrobe = time }
+                if f.hat { for _ in 0..<4 { if let k = keys.randomElement(using: &rng) { sparks[k.index] = 1 } } }
+            }
+            strobe *= pow(0.5, dt * 30)
+            sparks = sparks.mapValues { $0 * pow(0.72, dt * 30) }.filter { $0.value > 0.05 }
+            if f.section == .breakdown { for i in 0..<res.colours.count { res.colours[i] = scaled(res.colours[i], 0.7) } }
+            for k in keys {
+                var c = C3(res[k.index])
+                if strobe > 0.02 { c = c + safeWhite(s) * (strobe * (s.reduceFlashing ? 0.45 : 0.8)) }
+                if let sp = sparks[k.index] { c = c.maxed(C3(r: sp, g: sp, b: sp)) }
+                res[k.index] = c.rgb
+            }
+            return res
+
         case .energy:
             // three additive bars from the centre: lows, mids, highs (LedFx/scottlawsonbc "energy")
             if f.volumeBeat { energyShift = (energyShift + 0.08).truncatingRemainder(dividingBy: 1) }
@@ -222,6 +255,36 @@ final class ProEffects {
         return res
     }
 
+    /// Current Auto Show scene, for the UI.
+    var sceneName: String { scene.rawValue }
+
+    // MARK: Auto Show director
+
+    /// Like DJ lighting autoloops: a drop switches at once; otherwise scenes only change on a
+    /// downbeat, when the section changes or after 8 bars. Without a tempo, every 20 s.
+    private func directScene(_ f: AnalysisFrame, time: Double) {
+        if f.section == .drop && appliedSection != .drop {
+            scene = [.energy, .scroll][grooveIndex % 2]
+            appliedSection = .drop; sceneStartBeat = f.beatCount; sceneStartTime = time
+            return
+        }
+        let due: Bool
+        if f.bpm > 0 {
+            due = f.beatInBar == 0 && f.beatCount != sceneStartBeat && (f.section != appliedSection || f.beatCount - sceneStartBeat >= 32)
+        } else {
+            due = f.section != appliedSection || time - sceneStartTime >= 20
+        }
+        guard due else { return }
+        switch f.section {
+        case .drop: scene = [.energy, .scroll][grooveIndex % 2]
+        case .buildup: scene = .rain
+        case .breakdown: scene = .wavelength
+        case .groove:
+            grooveIndex += 1
+            scene = Self.grooveScenes[grooveIndex % Self.grooveScenes.count]
+        }
+        appliedSection = f.section; sceneStartBeat = f.beatCount; sceneStartTime = time
+    }
 
     // MARK: Helpers
 
@@ -237,9 +300,17 @@ final class ProEffects {
 
     private func fallbackPhase(_ time: Double) -> Double { (time * 2).truncatingRemainder(dividingBy: 1) }   // 120 BPM
 
+    /// Flash colour that is never saturated red (photosensitivity guidance).
+    private func safeWhite(_ s: MusicSettings) -> C3 {
+        unRed(C3(s.colour(0.5))) * 0.5 + C3(r: 0.5, g: 0.5, b: 0.5)
+    }
+
     private func unRed(_ c: C3) -> C3 {
         let sum = c.r + c.g + c.b
         return sum > 0 && c.r / sum >= 0.8 ? c * 0.5 + C3(r: 0.5, g: 0.42, b: 0.35) : c
     }
 
+    private func scaled(_ c: RGB, _ f: Double) -> RGB {
+        RGB(UInt8(Double(c.r) * f), UInt8(Double(c.g) * f), UInt8(Double(c.b) * f))
+    }
 }
