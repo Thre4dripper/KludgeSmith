@@ -39,3 +39,25 @@ scripts/build-app.sh               # → dist/NinetyEight.app, .zip, .dmg (unive
 INSTALL=1 scripts/build-app.sh     # …and copy it to ~/Applications
 ```
 
+## Releases
+
+Pushing a tag builds and publishes a release with GitHub Actions (`.github/workflows/release.yml`):
+
+```sh
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The workflow runs the tests, builds the universal app, and attaches the `.dmg` and `.zip` to a GitHub Release.
+
+**Signing (optional).** Without secrets the app is ad-hoc signed, and users approve it once (see Install).
+With an Apple Developer account ($99/year), add these repository secrets and releases are signed with
+Developer ID and notarized, so they open without any warning:
+
+| Secret | Value |
+|---|---|
+| `MACOS_CERT_P12` | base64 of your *Developer ID Application* certificate exported as .p12 |
+| `MACOS_CERT_PASSWORD` | the .p12 password |
+| `SIGN_IDENTITY` | e.g. `Developer ID Application: Jane Doe (ABCDE12345)` |
+| `APPLE_ID` / `TEAM_ID` | your Apple ID e-mail and team ID |
+| `APP_PASSWORD` | an app-specific password from appleid.apple.com |
+
