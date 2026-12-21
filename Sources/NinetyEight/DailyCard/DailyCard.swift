@@ -108,3 +108,12 @@ struct CardPalette {
     }
 }
 
+// MARK: - Data shown on the card
+
+struct DailyCardData {
+    var date: Date
+    var weather: WeatherSnapshot?
+    var placeName: String?
+    var twelveHour: Bool
+}
+
