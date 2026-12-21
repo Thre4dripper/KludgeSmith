@@ -3,6 +3,7 @@ import Accelerate
 
 /// What one rendered frame needs to know about the music.
 struct AnalysisFrame {
+    enum Section: String { case groove = "Groove", breakdown = "Breakdown", buildup = "Build-up", drop = "Drop" }
 
     var level = [Float](repeating: 0, count: Analyzer.bandCount)   // smoothed band level 0…1 (bars, brightness)
     var punch = [Float](repeating: 0, count: Analyzer.bandCount)   // level above its floor (flashes, sparks)
@@ -15,6 +16,9 @@ struct AnalysisFrame {
     var phase: Double = 0                                           // position within the beat, 0…1
     var beatInBar = 0                                               // 0 = downbeat
     var beatCount = 0
+    var section: Section = .groove
+    var buildup: Double = 0                                         // 0…1 how far a build-up has risen
+    var pitchHz: Double = 0                                         // dominant pitch (80 Hz–2 kHz)
     var silent = true
 }
 
@@ -87,6 +91,15 @@ final class Analyzer: @unchecked Sendable {
     private var silentHops = 0
     private var lowBeforeBeat: Float = 0
 
+    // sections (per beat)
+    private struct BeatStat { var kick: Bool; var energyDB: Float; var bassShare: Float; var centroid: Float; var perc: Int; var section: AnalysisFrame.Section = .groove }
+    private var beats: [BeatStat] = []
+    private var kickThisBeat = false, percThisBeat = 0
+    private var energyAcc: Float = 0, bassAcc: Float = 0, centAcc: Float = 0, accN: Float = 0
+    private var section: AnalysisFrame.Section = .groove
+    private var sectionBeats = 0, beatsSinceDrop = 1000
+    private var buildupAmt: Double = 0
+    private var pitch: Double = 0
 
     // latches read (and cleared) by snapshot()
     private var latchKick = false, latchSnare = false, latchHat = false, latchVolume = false, latchTempo = false
@@ -141,6 +154,9 @@ final class Analyzer: @unchecked Sendable {
         }
         f.beatCount = beatCount
         f.beatInBar = ((beatCount - downSlot) % 4 + 4) % 4
+        f.section = section
+        f.buildup = buildupAmt
+        f.pitchHz = pitch
         f.silent = silent
         frame = f
         return f
@@ -317,6 +333,16 @@ final class Analyzer: @unchecked Sendable {
         }
         prevLog = logs
 
+        // --- stats for sections, dominant pitch
+        let total = b.reduce(0, +)
+        let bassShare = total > 0 ? (0..<n).filter { bandHz[$0] < 250 }.reduce(Float(0)) { $0 + b[$1] } / total : 0
+        var num: Float = 0, den: Float = 0
+        for i in 0..<n { num += Float(bandHz[i]) * b[i]; den += b[i] }
+        energyAcc += 20 * log10(max(rms, 1e-7)); bassAcc += bassShare; centAcc += den > 0 ? num / den : 0; accN += 1
+        let bigBin = sampleRate / Double(bigN)
+        let p0 = Int(80 / bigBin), p1 = Int(2000 / bigBin)
+        if let k = (p0...p1).max(by: { big[$0] < big[$1] }), big[k] > 1e-5 { pitch = pitch * 0.85 + Double(k) * bigBin * 0.15 }
+
         // --- beat clock
         if tempoEnabled { tempoStep() }
     }
@@ -430,4 +456,54 @@ final class Analyzer: @unchecked Sendable {
         }
     }
 
+    // MARK: Sections
+
+    private func closeBeat() {
+        // "kick" here = any low-end hit this beat (kick onset or LedFx-style volume beat)
+        let stat = BeatStat(kick: kickThisBeat, energyDB: accN > 0 ? energyAcc / accN : -90,
+                            bassShare: accN > 0 ? bassAcc / accN : 0, centroid: accN > 0 ? centAcc / accN : 0, perc: percThisBeat)
+        beats.append(stat); if beats.count > 64 { beats.removeFirst() }
+        kickThisBeat = false; percThisBeat = 0; energyAcc = 0; bassAcc = 0; centAcc = 0; accN = 0
+        beatsSinceDrop += 1; sectionBeats += 1
+        guard beats.count >= 8 else { return }
+
+        let last8 = Array(beats.suffix(8))
+        let kickRatio = Float(last8.filter(\.kick).count) / 8
+        let energies = beats.map(\.energyDB).sorted()
+        let loudRef = energies[energies.count * 3 / 4]          // upper quartile: still "the loud part" in long breakdowns
+        let energyNow = last8.map(\.energyDB).reduce(0, +) / 8
+        func slope(_ v: [Float]) -> Float {
+            let n = Float(v.count), xm = (n - 1) / 2, ym = v.reduce(0, +) / n
+            var num: Float = 0, den: Float = 0
+            for (i, y) in v.enumerated() { num += (Float(i) - xm) * (y - ym); den += (Float(i) - xm) * (Float(i) - xm) }
+            return den > 0 ? num / den : 0
+        }
+        let centSlope = slope(last8.map(\.centroid)) / max(1, last8.map(\.centroid).reduce(0, +) / 8)
+        let percSlope = slope(last8.map { Float($0.perc) })
+        let energySlope = slope(last8.map(\.energyDB))
+
+        // Build-up: rising brightness (riser) with accelerating percussion or rising level, no steady kick.
+        let buildup = kickRatio < 0.5 && ((centSlope > 0.01 && percSlope > 0.1) || (centSlope > 0.02 && energySlope > 0.3)
+                                           || (percSlope > 0.4 && energySlope > 0))
+        // Breakdown: no steady kick and clearly quieter than the loud part of the song.
+        let breakdown = !buildup && kickRatio < 0.25 && energyNow < loudRef - 3
+        // Drop: after tension (≥ 4 build-up/breakdown beats in the last 32), the low end slams back:
+        // low hits on both of the last 2 beats and bass share well above its level during the tension.
+        let tensionBeats = beats.suffix(32).filter { $0.section == .buildup || $0.section == .breakdown }
+        let tensionBass = tensionBeats.isEmpty ? 0 : tensionBeats.map(\.bassShare).reduce(0, +) / Float(tensionBeats.count)
+        let last2 = beats.suffix(2)
+        let bassNow = last2.map(\.bassShare).reduce(0, +) / 2
+        let drop = tensionBeats.count >= 4 && beatsSinceDrop >= 16 && last2.allSatisfy(\.kick)
+            && bassNow >= max(tensionBass * 1.4, tensionBass + 0.08) && (section == .buildup || section == .breakdown)
+
+        let next: AnalysisFrame.Section
+        if drop { next = .drop; beatsSinceDrop = 0 }
+        else if section == .drop && sectionBeats < 32 && !breakdown && !buildup { next = .drop }
+        else if buildup { next = .buildup }
+        else if breakdown { next = .breakdown }
+        else { next = .groove }
+        if next != section { section = next; sectionBeats = 0 }
+        beats[beats.count - 1].section = section
+        buildupAmt = section == .buildup ? min(1, buildupAmt + 1.0 / 16) : max(0, buildupAmt - 0.25)
+    }
 }
