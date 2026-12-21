@@ -254,3 +254,107 @@ struct ArtDetail: View {
         }
     }
 }
+
+// MARK: - Your own image or GIF
+
+struct CustomImageView: View {
+    @Environment(AppModel.self) private var model
+    @State private var source: ScreenImage.Source?
+    @State private var fileName = ""
+    @State private var zoom = 1.0
+    @State private var offset = CGSize.zero
+    @State private var dragStart = CGSize.zero
+    @State private var dropTarget = false
+
+    private var picked: (indices: [Int], msPerFrame: Int) {
+        guard let s = source else { return ([], 0) }
+        return ScreenImage.pickFrames(s.durationsMs)
+    }
+
+    var body: some View {
+        Card("Image or GIF", symbol: "photo") {
+            HStack(alignment: .top, spacing: 22) {
+                editor
+                VStack(alignment: .leading, spacing: 14) {
+                    Button { choose() } label: { Label("Choose a file…", systemImage: "folder") }.buttonStyle(.pill)
+                    if source != nil {
+                        Text(fileName).font(.callout).lineLimit(1).foregroundStyle(.secondary)
+                        HStack {
+                            Image(systemName: "minus.magnifyingglass")
+                            Slider(value: $zoom, in: 1...4)
+                            Image(systemName: "plus.magnifyingglass")
+                        }
+                        Button("Reset framing") { zoom = 1; offset = .zero; dragStart = .zero }.buttonStyle(.pill)
+                        let p = picked
+                        Text(p.indices.count > 1
+                             ? "\(p.indices.count) frames at \(p.msPerFrame) ms · upload ≈ \(ScreenImageTiming.uploadSeconds(frames: p.indices.count)) s"
+                             : "Still image · upload ≈ 13 s")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        Text("PNG, JPEG, HEIC, WebP or animated GIF. Drag inside the preview to position it.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    Button { uploadImage() } label: { Label("Upload to keyboard", systemImage: "arrow.up.circle.fill") }
+                        .buttonStyle(.pill(.primary, expand: true))
+                        .disabled(source == nil || model.isUploading)
+                }
+                .frame(maxWidth: 360)
+            }
+        }
+    }
+
+    private var editor: some View {
+        let w = 560.0, h = w * 172 / 320
+        return ZStack {
+            RoundedRectangle(cornerRadius: 12).fill(Color.black)
+            if let s = source {
+                TimelineView(.periodic(from: .now, by: Double(max(picked.msPerFrame, 100)) / 1000)) { ctx in
+                    let idx = picked.indices.isEmpty ? 0 : picked.indices[Int(ctx.date.timeIntervalSinceReferenceDate * 1000 / Double(max(picked.msPerFrame, 100))) % picked.indices.count]
+                    if let img = ScreenImage.render(s.frames[idx], zoom: zoom, offset: CGPoint(x: offset.width / (w / 320), y: offset.height / (w / 320))) {
+                        Image(decorative: img, scale: 1).resizable().interpolation(.high)
+                    }
+                }
+            } else {
+                VStack(spacing: 8) {
+                    Image(systemName: "square.and.arrow.down").font(.largeTitle)
+                    Text("Drop a picture or GIF here").font(.callout)
+                }
+                .foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: w, height: h)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(dropTarget ? Theme.accent : Theme.stroke, lineWidth: dropTarget ? 2 : 1))
+        .gesture(DragGesture()
+            .onChanged { v in offset = CGSize(width: dragStart.width + v.translation.width, height: dragStart.height + v.translation.height) }
+            .onEnded { _ in dragStart = offset })
+        .onDrop(of: [.fileURL], isTargeted: $dropTarget) { providers in
+            _ = providers.first?.loadObject(ofClass: URL.self) { url, _ in
+                if let url { DispatchQueue.main.async { load(url) } }
+            }
+            return true
+        }
+    }
+
+    private func choose() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image, .gif, .png, .jpeg, .webP, .heic]
+        if panel.runModal() == .OK, let url = panel.url { load(url) }
+    }
+
+    private func load(_ url: URL) {
+        guard let s = ScreenImage.load(url) else { model.banner = .init(kind: .error, text: "Could not read that image."); return }
+        source = s; fileName = url.lastPathComponent; zoom = 1; offset = .zero; dragStart = .zero
+    }
+
+    private func uploadImage() {
+        guard let s = source else { return }
+        let p = picked
+        let off = CGPoint(x: offset.width / (560.0 / 320), y: offset.height / (560.0 / 320))
+        let rendered = p.indices.compactMap { i in ScreenImage.render(s.frames[i], zoom: zoom, offset: off) }
+        let frames = rendered.compactMap(ScreenImage.rgb565)
+        guard !frames.isEmpty else { return }
+        model.uploadScreen(frames: frames, delayMs: frames.count > 1 ? ScreenImage.delay(forFrameMs: p.msPerFrame) : 0,
+                           label: fileName.isEmpty ? "Your image" : fileName, preview: rendered, previewMs: max(p.msPerFrame, 200))
+    }
+}
