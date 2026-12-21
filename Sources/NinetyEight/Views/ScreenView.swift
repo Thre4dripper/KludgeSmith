@@ -26,3 +26,20 @@ struct ScreenView: View {
         }
     }
 }
+
+struct UploadBanner: View {
+    @Environment(AppModel.self) private var model
+    let progress: Double
+    var body: some View {
+        Card {
+            HStack(spacing: 14) {
+                IconBadge(symbol: "arrow.up.circle.fill", size: 34)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Uploading to the keyboard… \(Int(progress * 100))%").font(.callout.weight(.semibold))
+                    ProgressView(value: progress).tint(Theme.accent2)
+                }
+                Button("Cancel") { model.cancelUpload() }.buttonStyle(.pill)
+            }
+        }
+    }
+}
