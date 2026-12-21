@@ -24,6 +24,7 @@ public enum S98Protocol {
         case setMacros = 0x05
         case setPerKeyColors = 0x06
         case setEffectColors = 0x0A
+        case musicFrame = 0x08
         case setSystemInfo = 0x0B
         case screenData = 0x0C
         case screenControl = 0x0D
@@ -83,6 +84,19 @@ public enum S98Protocol {
     }
 
     public static func factoryReset() -> [UInt8] { packet(.factoryReset, payload: [0]) }
+
+    /// Live per-key colours (music mode). Not stored and not acknowledged: the keyboard shows the
+    /// frame immediately and falls back to its normal effect a moment after frames stop.
+    /// Byte order per key is G, R, B (`MusicRGBIndex=1,0,2` in the vendor's model file; verified
+    /// on the keyboard), indexed by matrix position.
+    public static func musicFrame(_ colours: PerKeyColors) -> [UInt8] {
+        var payload = [UInt8](repeating: 0, count: KeyLayout.matrixSize * 3)
+        for i in 0..<KeyLayout.matrixSize {
+            let c = colours[i]
+            payload[i * 3] = c.g; payload[i * 3 + 1] = c.r; payload[i * 3 + 2] = c.b
+        }
+        return packet(.musicFrame, payload: payload)
+    }
 
     /// Clock and status shown on the screen. weekday: 0 = Sunday. hour 0–23 (send 1–12 for a 12-hour look).
     public static func systemInfo(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int,

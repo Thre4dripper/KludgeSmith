@@ -108,3 +108,15 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(slow.indices, [0, 1, 2])
     }
 }
+
+final class MusicFrameTests: XCTestCase {
+    func testMusicFrameIsGRBInterleaved() {
+        var c = PerKeyColors(fill: .black)
+        c[0] = RGB(10, 20, 30)
+        c[125] = RGB(255, 0, 7)
+        let p = S98Protocol.musicFrame(c)
+        XCTAssertEqual(Array(p.prefix(7)), [0x08, 0, 0, 1, 0, 0x7A, 0x01])   // 378 bytes
+        XCTAssertEqual(Array(p[7..<10]), [20, 10, 30])                      // G, R, B
+        XCTAssertEqual(Array(p[(7 + 375)..<(7 + 378)]), [0, 255, 7])
+    }
+}

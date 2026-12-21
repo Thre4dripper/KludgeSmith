@@ -72,6 +72,20 @@ public final class S98Device: @unchecked Sendable, Identifiable {
         try await run { try self.checkWrite(packet) }
     }
 
+    private let streamFlag = CancelFlag()
+
+    /// Live colours for music sync. Never blocks: if the previous frame (or another command, such as a
+    /// screen upload) is still busy, this frame is dropped instead of piling up.
+    public func stream(_ colours: PerKeyColors) {
+        guard !streamFlag.value else { return }
+        streamFlag.value = true
+        let packet = S98Protocol.musicFrame(colours)
+        transport.ioQueue.async { [streamFlag, transport] in
+            try? transport.send(packet)
+            streamFlag.value = false
+        }
+    }
+
     public func factoryReset() async throws {
         try await run { try self.checkWrite(S98Protocol.factoryReset()) }
     }
