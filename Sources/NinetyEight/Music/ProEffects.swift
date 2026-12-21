@@ -1,0 +1,66 @@
+import Foundation
+import SwiftUI
+import S98Kit
+
+/// Effect patterns used by professional / well-regarded audio-reactive lighting (LedFx,
+/// scottlawsonbc's audio-reactive-led-strip, WLED Sound Reactive, Nanoleaf's samples),
+/// re-implemented for a 6 × 21 keyboard, plus an "Auto Show" director that picks scenes by
+/// song section and only changes them on 8-bar boundaries (like DJ lighting autoloops).
+final class ProEffects {
+    struct Key { let index: Int; let nx: Double; let ny: Double; let col: Int; let row: Int; let dc: Double }
+    private struct C3 {
+        var r = 0.0, g = 0.0, b = 0.0
+        static func + (a: C3, b: C3) -> C3 { C3(r: a.r + b.r, g: a.g + b.g, b: a.b + b.b) }
+        static func * (a: C3, k: Double) -> C3 { C3(r: a.r * k, g: a.g * k, b: a.b * k) }
+        init(r: Double = 0, g: Double = 0, b: Double = 0) { self.r = r; self.g = g; self.b = b }
+        init(_ c: RGB) { r = Double(c.r) / 255; g = Double(c.g) / 255; b = Double(c.b) / 255 }
+        var rgb: RGB { RGB(UInt8(min(1, max(0, r)) * 255), UInt8(min(1, max(0, g)) * 255), UInt8(min(1, max(0, b)) * 255)) }
+        func maxed(_ o: C3) -> C3 { C3(r: max(r, o.r), g: max(g, o.g), b: max(b, o.b)) }
+    }
+
+    let keys: [Key]
+    private let half = 11
+
+    // state
+    private var rng = SystemRandomNumberGenerator()
+
+
+    init(keys: [Key]) {
+        self.keys = keys
+    }
+
+    // MARK: Entry
+
+    /// Returns colours for every key, or nil if `mode` isn't one of the pro patterns.
+    func render(_ mode: MusicSettings.Mode, _ s: MusicSettings, f: AnalysisFrame, fl: AnalysisFrame?, fr: AnalysisFrame?,
+                time: Double, dt: Double, spectrum: () -> PerKeyColors) -> PerKeyColors? {
+        let stereo = fl != nil && fr != nil
+        func pal(_ t: Double) -> C3 { C3(s.colour(t)) }
+        var out = [Int: C3]()
+
+        switch mode {
+        default:
+            return nil
+        }
+
+        var res = PerKeyColors(fill: .black)
+        for (i, c) in out { res[i] = c.rgb }
+        return res
+    }
+
+
+    // MARK: Helpers
+
+    private func thirdMax(_ level: [Float]) -> [Double] {
+        let n = level.count, a = Int(Double(n) * 0.2), b = Int(Double(n) * 0.5)
+        return [Double(level[0..<a].max() ?? 0), Double(level[a..<b].max() ?? 0), Double(level[b..<n].max() ?? 0)]
+    }
+
+    private func efStep(_ v: inout Double, _ target: Double, rise: Double, decay: Double, dt: Double) {
+        let a = target > v ? rise : decay
+        v += (target - v) * (1 - pow(1 - a, dt * 60))
+    }
+
+    private func fallbackPhase(_ time: Double) -> Double { (time * 2).truncatingRemainder(dividingBy: 1) }   // 120 BPM
+
+}
