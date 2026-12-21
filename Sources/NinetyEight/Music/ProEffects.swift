@@ -26,6 +26,8 @@ final class ProEffects {
     private var energyShift = 0.0
     private var scroll: [[C3]]                     // [side][column from centre]
     private var scrollAcc = 0.0
+    private var drops: [(x: Double, y: Double, born: Double, c: C3)] = []
+    private var rainBase: [Double] = [0, 0, 0]
     private var sparks: [Int: Double] = [:]
     private var powerBass = 0.0
     private var rng = SystemRandomNumberGenerator()
@@ -107,6 +109,31 @@ final class ProEffects {
                 let up = 1 - k.ny
                 if up < powerBass * 1.2 { c = c + pal(0.1) * min(1, (powerBass * 1.2 - up) / 0.2 + 0.4) }
                 if let sp = sparks[k.index] { c = c.maxed(C3(r: sp, g: sp, b: sp)) }
+                out[k.index] = c
+            }
+
+        case .rain:
+            // a sudden rise in lows / mids / highs drops a ripple on a random key
+            let th = [0.1, 0.05, 0.1]
+            let x = thirdMax(f.level)
+            for i in 0..<3 {
+                let fresh = x[i] - rainBase[i]
+                efStep(&rainBase[i], x[i], rise: 0.99, decay: 0.5, dt: dt)
+                if fresh > th[i], drops.count < 24, let k = keys.randomElement(using: &rng) {
+                    let c = i == 2 ? pal(1) + C3(r: 0.3, g: 0.3, b: 0.3) : pal(Double(i) * 0.5)
+                    drops.append((k.nx, k.ny, time, c))
+                }
+            }
+            drops.removeAll { time - $0.born > 0.7 }
+            for k in keys {
+                var c = C3()
+                for d in drops {
+                    let age = time - d.born, r = age * 0.42
+                    let dist = hypot(k.nx - d.x, (k.ny - d.y) * 0.55)
+                    let ring = exp(-pow((dist - r) / 0.035, 2)) * (1 - age / 0.7)
+                    let core = age < 0.12 && dist < 0.03 ? 1.0 : 0
+                    c = c.maxed(d.c * max(ring, core))
+                }
                 out[k.index] = c
             }
 
