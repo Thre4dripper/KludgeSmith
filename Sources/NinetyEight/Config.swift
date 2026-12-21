@@ -16,6 +16,7 @@ struct Config: Codable, Equatable {
     // Screen clock
     var clockSync = true
     var twelveHour = false
+    var sendVolume = true
     var sendStats = false
 
     /// Registry ID is not stable across replugs; remember the USB port of the last selected keyboard.
@@ -34,6 +35,7 @@ struct Config: Codable, Equatable {
         keymaps = (try? c.decodeIfPresent([String: [UInt32]].self, forKey: .keymaps)) ?? d.keymaps
         clockSync = (try? c.decodeIfPresent(Bool.self, forKey: .clockSync)) ?? d.clockSync
         twelveHour = (try? c.decodeIfPresent(Bool.self, forKey: .twelveHour)) ?? d.twelveHour
+        sendVolume = (try? c.decodeIfPresent(Bool.self, forKey: .sendVolume)) ?? d.sendVolume
         sendStats = (try? c.decodeIfPresent(Bool.self, forKey: .sendStats)) ?? d.sendStats
         lastSelectedLocation = try? c.decodeIfPresent(Int.self, forKey: .lastSelectedLocation)
     }

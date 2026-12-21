@@ -77,7 +77,9 @@ final class AppModel {
 
 
     private var clockTimer: Timer?
+    private var volumeTimer: Timer?
     private var permissionTimer: Timer?
+    private var lastVolume: Int?
     private var lightingWrite: Task<Void, Never>?
     private var pendingChanges: [(inout Profile) -> Void] = []
     private var activityToken: NSObjectProtocol?
@@ -94,6 +96,9 @@ final class AppModel {
         activityToken = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep],
                                                              reason: "Keyboard clock sync")
         scheduleClock()
+        volumeTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.volumeTick() }
+        }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in await self?.syncClockAll() }
         }
@@ -316,6 +321,13 @@ final class AppModel {
         }
     }
 
+    /// Volume is read locally every 2 s; the keyboard only hears about it when it changes.
+    private func volumeTick() {
+        guard config.clockSync, config.sendVolume, !keyboards.isEmpty else { return }
+        let v = stats.volume()
+        defer { lastVolume = v }
+        if let last = lastVolume, last != v { Task { await syncClockAll() } }
+    }
 
     /// Hour as it will appear on the screen.
     func displayHour(_ h: Int) -> Int { config.twelveHour ? (h % 12 == 0 ? 12 : h % 12) : h }
