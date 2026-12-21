@@ -43,3 +43,69 @@ struct UploadBanner: View {
         }
     }
 }
+
+// MARK: - Library
+
+@MainActor
+final class ArtThumbCache {
+    static let shared = ArtThumbCache()
+    var stills: [String: CGImage] = [:]
+    var loops: [String: [CGImage]] = [:]
+    private var order: [String] = []
+
+    func storeLoop(_ id: String, _ frames: [CGImage]) {
+        loops[id] = frames
+        order.removeAll { $0 == id }; order.append(id)
+        if order.count > 16 { loops[order.removeFirst()] = nil }
+    }
+}
+
+struct LibraryView: View {
+    @Environment(AppModel.self) private var model
+    @State private var section: ArtSection? = nil
+    @State private var search = ""
+    @State private var selected: ArtPreset?
+
+    private var items: [ArtPreset] {
+        ArtLibrary.all.filter { p in
+            (section == nil || p.section == section) && (search.isEmpty || p.title.localizedCaseInsensitiveContains(search))
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 10) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        sectionChip(nil, "All", "square.grid.2x2", ArtLibrary.all.count)
+                        ForEach(ArtSection.allCases) { s in sectionChip(s, s.rawValue, s.symbol, ArtLibrary.items(in: s).count) }
+                    }
+                }
+                TextField("Search", text: $search).textFieldStyle(.roundedBorder).frame(width: 180)
+            }
+
+            if let p = selected { ArtDetail(preset: p) { selected = nil } }
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 14)], spacing: 14) {
+                ForEach(items) { p in
+                    ArtCell(preset: p, selected: selected?.id == p.id) { selected = p }
+                }
+            }
+        }
+    }
+
+    private func sectionChip(_ s: ArtSection?, _ title: String, _ symbol: String, _ count: Int) -> some View {
+        let on = section == s
+        return Button { section = s } label: {
+            HStack(spacing: 6) {
+                Image(systemName: symbol).font(.caption.weight(.bold))
+                Text(title).font(.callout.weight(.semibold))
+                Text("\(count)").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 7)
+            .background(Capsule().fill(on ? AnyShapeStyle(Theme.gradient.opacity(0.6)) : AnyShapeStyle(Color.white.opacity(0.06))))
+            .overlay(Capsule().strokeBorder(on ? Color.white.opacity(0.3) : Theme.stroke))
+        }
+        .buttonStyle(.plain)
+    }
+}
