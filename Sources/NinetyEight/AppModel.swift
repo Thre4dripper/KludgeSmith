@@ -13,6 +13,7 @@ final class Keyboard: Identifiable {
     let device: S98Device
     var info: DeviceInfo?
     var profile: Profile?
+    var lastClockSync: Date?
     var error: String?
     /// When `profile` was last read from or written to the keyboard.
     var profileFetchedAt: Date?
@@ -34,6 +35,7 @@ final class AppModel {
     // MARK: State
 
     let hub = S98Hub()
+    private let stats = SystemStats()
 
     var keyboards: [Keyboard] = []
     var selectedID: UInt64?
@@ -64,6 +66,7 @@ final class AppModel {
     var isConnected: Bool { selected != nil }
     var profile: Profile? { selected?.profile }
     var info: DeviceInfo? { selected?.info }
+    var lastClockSync: Date? { keyboards.compactMap(\.lastClockSync).max() }
     var selectedVerified: Bool { selected?.model.verified ?? false }
 
 
@@ -73,9 +76,11 @@ final class AppModel {
     }
 
 
+    private var clockTimer: Timer?
     private var permissionTimer: Timer?
     private var lightingWrite: Task<Void, Never>?
     private var pendingChanges: [(inout Profile) -> Void] = []
+    private var activityToken: NSObjectProtocol?
     private var started = false
 
     // MARK: Lifecycle
@@ -85,6 +90,13 @@ final class AppModel {
         started = true
         hub.onChange = { [weak self] in Task { @MainActor in self?.hubChanged() } }
         hub.start()
+        // Keep the clock ticking while the app sits in the background (no App Nap).
+        activityToken = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep],
+                                                             reason: "Keyboard clock sync")
+        scheduleClock()
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.syncClockAll() }
+        }
     }
 
     private func hubChanged() {
@@ -136,6 +148,7 @@ final class AppModel {
             kb.profileFetchedAt = Date()
             kb.error = nil
             log.info("\(kb.name, privacy: .public) firmware \(kb.info?.firmware ?? "?", privacy: .public)")
+            await syncClock(kb)
         } catch {
             kb.error = error.localizedDescription
             show(error)
@@ -274,7 +287,26 @@ final class AppModel {
         await writeKeymap(table, layer)
     }
 
+    // MARK: Clock
+
+    /// The keyboard keeps time on its own, so one sync per minute, on the minute, is plenty:
+    /// it corrects drift and makes the 12-hour wrap (12:59 → 1:00) land at the right moment.
+    /// (The vendor app sends this packet every second.)
+    func scheduleClock() {
+        clockTimer?.invalidate()
+        let now = Date()
+        let next = Calendar.current.nextDate(after: now, matching: DateComponents(second: 0), matchingPolicy: .nextTime) ?? now.addingTimeInterval(60)
+        let timer = Timer(fire: next.addingTimeInterval(0.15), interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                if self.config.clockSync { await self.syncClockAll() }
                 await self.refreshProfilesQuietly()
+                self.scheduleClock()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        clockTimer = timer
+    }
 
     /// Pick up changes made with Fn shortcuts on the keyboard itself (read-only, skipped while busy).
     private func refreshProfilesQuietly() async {
@@ -283,4 +315,35 @@ final class AppModel {
             if let p = try? await kb.device.profile() { kb.profile = p; kb.profileFetchedAt = Date() }
         }
     }
+
+
+    /// Hour as it will appear on the screen.
+    func displayHour(_ h: Int) -> Int { config.twelveHour ? (h % 12 == 0 ? 12 : h % 12) : h }
+
+    private func clockPacket() -> [UInt8] {
+        let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second, .weekday], from: Date())
+        return S98Protocol.systemInfo(
+            year: c.year!, month: c.month!, day: c.day!, hour: displayHour(c.hour!), minute: c.minute!,
+            second: c.second!, weekday: (c.weekday! - 1) % 7,
+            volume: config.sendVolume ? stats.volume() : 0,
+            cpu: config.sendStats ? stats.cpu() : 0,
+            memory: config.sendStats ? stats.memory() : 0)
+    }
+
+    func syncClockAll(manual: Bool = false) async {
+        for kb in keyboards { await syncClock(kb, manual: manual) }
+    }
+
+    func syncClock(_ kb: Keyboard, manual: Bool = false) async {
+        // Don't interleave with a screen upload on the same keyboard.
+        guard screenProgress == nil || kb.id != selectedID else { return }
+        do {
+            try await kb.device.sendSystemInfo(clockPacket())
+            kb.lastClockSync = Date()
+            if manual { notify("Clock synced") }
+        } catch {
+            if manual { show(error) }
+        }
+    }
+
 }
