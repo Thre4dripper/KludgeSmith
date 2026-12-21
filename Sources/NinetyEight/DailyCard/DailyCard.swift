@@ -117,3 +117,80 @@ struct DailyCardData {
     var twelveHour: Bool
 }
 
+// MARK: - The card (320 × 172 points = the keyboard screen)
+
+struct DailyCardView: View {
+    let cfg: DailyCardConfig
+    let data: DailyCardData
+    var phase: Double = 0
+
+    private var pal: CardPalette { CardPalette.of(cfg.style) }
+    private var accent: Color { cfg.customAccent ? cfg.accent.color : pal.accent }
+    private var design: Font.Design { cfg.layout == .terminal ? .monospaced : cfg.font.design }
+    private var cal: Calendar { Calendar.current }
+
+    var body: some View {
+        ZStack {
+            background
+            Group {
+                switch cfg.layout {
+                case .hero: hero
+                case .dashboard: dashboard
+                case .weather: weatherLayout
+                case .split: split
+                case .minimal: minimal
+                case .terminal: terminal
+                }
+            }
+            .foregroundStyle(pal.text)
+        }
+        .frame(width: 320, height: 172)
+        .clipped()
+        .environment(\.colorScheme, .dark)
+    }
+
+    // MARK: Text helpers
+
+    private func f(_ size: CGFloat, _ w: Font.Weight = .regular) -> Font { .system(size: size, weight: w, design: design) }
+
+    private var dateText: String {
+        let df = DateFormatter(); df.locale = Locale(identifier: "en_GB")
+        df.dateFormat = switch cfg.format {
+        case .dmy: "dd-MM-yyyy"
+        case .dmyDots: "dd.MM.yyyy"
+        case .dmySlash: "dd/MM/yyyy"
+        case .short: "d MMM yyyy"
+        case .long: "d MMMM yyyy"
+        }
+        return df.string(from: data.date)
+    }
+
+    private func fmt(_ pattern: String) -> String {
+        let df = DateFormatter(); df.locale = Locale(identifier: "en_GB"); df.dateFormat = pattern
+        return df.string(from: data.date)
+    }
+
+    private func time(_ d: Date?) -> String {
+        guard let d else { return "--:--" }
+        let df = DateFormatter(); df.locale = Locale(identifier: "en_GB"); df.dateFormat = data.twelveHour ? "h:mm" : "HH:mm"
+        return df.string(from: d)
+    }
+
+    private var weekday: String { fmt("EEEE").uppercased() }
+    private var dayOfYear: Int { cal.ordinality(of: .day, in: .year, for: data.date) ?? 1 }
+    private var daysInYear: Int { cal.range(of: .day, in: .year, for: data.date)?.count ?? 365 }
+    private var week: Int { cal.component(.weekOfYear, from: data.date) }
+    private var yearFraction: Double { Double(dayOfYear) / Double(daysInYear) }
+    private var moonPhase: Double { Moon.phase(data.date) }
+
+    private var countdownText: String? {
+        guard cfg.showCountdown else { return nil }
+        let days = cal.dateComponents([.day], from: cal.startOfDay(for: data.date), to: cal.startOfDay(for: cfg.countdownDate)).day ?? 0
+        if days < 0 { return nil }
+        if days == 0 { return "Today: \(cfg.countdownLabel)!" }
+        return "\(days) day\(days == 1 ? "" : "s") to \(cfg.countdownLabel)"
+    }
+
+    private func temp(_ v: Double) -> String { "\(Int(v.rounded()))°" }
+
+}
