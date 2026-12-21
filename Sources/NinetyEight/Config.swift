@@ -13,6 +13,7 @@ struct Config: Codable, Equatable {
     /// What was last uploaded to the keyboard's screen (preview GIF lives next to this file).
     var screenTitle: String?
     var screenUploadedAt: Date?
+    var music = MusicSettings()
     /// Edited key matrices, keyed "win-0", "mac-1"… Missing = factory default.
     var keymaps: [String: [UInt32]] = [:]
 
@@ -40,6 +41,7 @@ struct Config: Codable, Equatable {
         colorCorrection = (try? c.decodeIfPresent(Bool.self, forKey: .colorCorrection)) ?? d.colorCorrection
         screenTitle = try? c.decodeIfPresent(String.self, forKey: .screenTitle)
         screenUploadedAt = try? c.decodeIfPresent(Date.self, forKey: .screenUploadedAt)
+        music = (try? c.decodeIfPresent(MusicSettings.self, forKey: .music)) ?? d.music
         keymaps = (try? c.decodeIfPresent([String: [UInt32]].self, forKey: .keymaps)) ?? d.keymaps
         clockSync = (try? c.decodeIfPresent(Bool.self, forKey: .clockSync)) ?? d.clockSync
         twelveHour = (try? c.decodeIfPresent(Bool.self, forKey: .twelveHour)) ?? d.twelveHour

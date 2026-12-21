@@ -48,9 +48,15 @@ final class AppModel {
         didSet {
             guard config != oldValue else { return }
             ConfigStore.save(config)
+            if music.running, config.music.source != oldValue.music.source || config.music.mics != oldValue.music.mics {
+                startMusic()            // capture devices changed: restart
+            } else if config.music != oldValue.music || config.colorCorrection != oldValue.colorCorrection {
+                syncMusicTargets()
+            }
         }
     }
 
+    let music = MusicEngine()
 
     var activity: String?
     var banner: Banner?
@@ -137,6 +143,7 @@ final class AppModel {
         if selectedID == nil || !keyboards.contains(where: { $0.id == selectedID }) {
             selectedID = (keyboards.first { $0.device.transport.locationID == config.lastSelectedLocation } ?? keyboards.first)?.id
         }
+        if keyboards.isEmpty { screenTask?.cancel(); stopMusic() } else { syncMusicTargets() }
 
         let blocked = !hub.blocked.isEmpty
         if blocked && !permissionNeeded {
@@ -337,6 +344,27 @@ final class AppModel {
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
+
+    // MARK: Music sync
+
+    var verifiedDevices: [S98Device] { keyboards.filter { $0.model.verified }.map(\.device) }
+
+    func startMusic() {
+        music.start(settings: config.music, devices: verifiedDevices, correction: config.colorCorrection)
+        if let e = music.error { banner = Banner(kind: .error, text: e) }
+    }
+
+    func stopMusic() { if music.running { music.stop() } }
+
+    func toggleMusic() { music.running ? stopMusic() : startMusic() }
+
+    /// Restart capture if the audio source changed; otherwise just hand the engine new settings.
+    private func syncMusicTargets() {
+        guard music.running else { return }
+        music.update(settings: config.music, devices: verifiedDevices, correction: config.colorCorrection)
+    }
+
+    func setMusicSource(_ s: AudioCapture.Source) { config.music.source = s }
 
     // MARK: Clock
 
