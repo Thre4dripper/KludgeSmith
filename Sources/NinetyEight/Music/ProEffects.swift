@@ -26,6 +26,8 @@ final class ProEffects {
     private var energyShift = 0.0
     private var scroll: [[C3]]                     // [side][column from centre]
     private var scrollAcc = 0.0
+    private var sparks: [Int: Double] = [:]
+    private var powerBass = 0.0
     private var rng = SystemRandomNumberGenerator()
 
 
@@ -91,6 +93,21 @@ final class ProEffects {
                 let rowDist = abs(Double(k.row) - 2.5) / 2.5
                 let fill = max(0, min(1, (v * 1.25 - rowDist * 0.9) / 0.25 + 0.3))
                 out[k.index] = pal(k.dc) * (fill * min(1, 0.35 + v))
+            }
+
+        case .power:
+            // gradient backdrop, bass bar rising from the bottom, onsets whiten random keys
+            efStep(&powerBass, Double(f.beatRange * 0.6 + f.bass * 0.6), rise: 0.8, decay: 0.1, dt: dt)
+            for (hit, count) in [(f.kick, 5), (f.snare, 4), (f.hat, 3)] where hit {
+                for _ in 0..<count { if let k = keys.randomElement(using: &rng) { sparks[k.index] = 1 } }
+            }
+            sparks = sparks.mapValues { $0 * pow(0.72, dt * 30) }.filter { $0.value > 0.05 }
+            for k in keys {
+                var c = pal((k.nx + time * 0.03).truncatingRemainder(dividingBy: 1)) * 0.2
+                let up = 1 - k.ny
+                if up < powerBass * 1.2 { c = c + pal(0.1) * min(1, (powerBass * 1.2 - up) / 0.2 + 0.4) }
+                if let sp = sparks[k.index] { c = c.maxed(C3(r: sp, g: sp, b: sp)) }
+                out[k.index] = c
             }
 
         default:
