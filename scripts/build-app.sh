@@ -3,6 +3,7 @@
 #
 #   scripts/build-app.sh                 # ad-hoc signed, for your own Mac
 #   VERSION=1.2.0 scripts/build-app.sh   # set the version shown in Finder / About
+#   SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" scripts/build-app.sh
 #
 set -euo pipefail
 
@@ -53,6 +54,26 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+
+echo "▸ Signing"
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+else
+  # Local builds: prefer a stable identity from your keychain (e.g. the free "Apple Development"
+  # certificate Xcode creates). macOS ties privacy permissions such as Input Monitoring to the
+  # signature, so a stable identity keeps them across rebuilds. Falls back to ad-hoc.
+  LOCAL_ID=""
+  if [[ "${LOCAL_SIGN:-1}" == "1" && -z "${CI:-}" ]]; then
+    LOCAL_ID="$(security find-identity -v -p codesigning 2>/dev/null | awk '/Apple Development|Developer ID Application/ {print $2; exit}')"
+  fi
+  if [[ -n "$LOCAL_ID" ]]; then
+    echo "  using local signing identity ${LOCAL_ID:0:8}…"
+    codesign --force --sign "$LOCAL_ID" "$APP"
+  else
+    codesign --force --sign - "$APP"   # ad-hoc: runs on this Mac; others approve it once
+  fi
+fi
+codesign --verify --strict "$APP"
 
 
 echo "✓ $APP"
