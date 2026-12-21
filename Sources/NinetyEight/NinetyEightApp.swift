@@ -34,6 +34,7 @@ enum DevFlags {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if CommandLine.arguments.contains("--music-selftest") { Snapshotter.musicSelfTest(); exit(0) }
+        if CommandLine.arguments.contains("--music-protest") { Snapshotter.musicProTest(); exit(0) }
         if let i = CommandLine.arguments.firstIndex(of: "--music-snapshots"), i + 1 < CommandLine.arguments.count {
             Task { @MainActor in await Snapshotter.musicSnapshots(to: URL(fileURLWithPath: CommandLine.arguments[i + 1])) }
         }
@@ -253,6 +254,65 @@ enum Snapshotter {
         NSApp.terminate(nil)
     }
 
+    /// Synthetic 120 BPM track: groove (0–16 s) → breakdown (16–32 s) → build-up (32–40 s) → drop (40–60 s).
+    static func arrangement(_ t: Double) -> Double {
+        let beatLen = 0.5
+        let bt = t.truncatingRemainder(dividingBy: beatLen)
+        let beat = Int(t / beatLen)
+        let part = t < 16 ? 0 : t < 32 ? 1 : t < 40 ? 2 : 3
+        var x = 0.0
+        let chord = (sin(2 * .pi * 440 * t) + sin(2 * .pi * 554 * t) + sin(2 * .pi * 659 * t)) * (part == 1 ? 0.09 : 0.05)
+        x += chord
+        if part == 0 || part == 3 {
+            // kick: pitch-dropping sine on every beat
+            x += sin(2 * .pi * (50 + 70 * exp(-bt * 30)) * bt) * exp(-bt * 9) * (part == 3 ? 1.0 : 0.8)
+            x += sin(2 * .pi * 55 * t) * (part == 3 ? 0.45 : 0.18) + (part == 3 ? sin(2 * .pi * 110 * t) * 0.15 : 0)
+            if beat % 2 == 1 { x += sin(2 * .pi * 190 * bt) * exp(-bt * 25) * 0.35 + Double.random(in: -1...1) * exp(-bt * 18) * 0.25 }
+        }
+        if part != 2 {
+            let ht = t.truncatingRemainder(dividingBy: 0.25)
+            x += (sin(2 * .pi * 9000 * t) + sin(2 * .pi * 11_500 * t) + sin(2 * .pi * 13_100 * t)) * exp(-ht * 45) * (part == 1 ? 0.03 : 0.07)
+        }
+        if part == 2 {
+            // build-up: snare roll that doubles every 2 s, rising noise sweep
+            let p = t - 32
+            let interval = 0.5 / pow(2, floor(p / 2))
+            let st = p.truncatingRemainder(dividingBy: interval)
+            x += sin(2 * .pi * 190 * st) * exp(-st * 30) * 0.3 + Double.random(in: -1...1) * exp(-st * 25) * 0.22
+            let ph = 1500 * p + 562.5 * p * p          // sweep 1.5 kHz → 10.5 kHz over 8 s
+            x += (sin(2 * .pi * ph) + sin(2 * .pi * ph * 1.31)) * (0.02 + p / 8 * 0.08)
+        }
+        return x
+    }
+
+    /// `--music-protest`: tempo, drums, sections and Auto Show scenes on the synthetic arrangement.
+    static func musicProTest() {
+        let sr = 48_000.0
+        let a = Analyzer(), v = MusicVisualizer()
+        var settings = MusicSettings(); settings.mode = .autoShow; settings.stereo = false
+        var t = 0.0
+        var kicks = 0, snares = 0, hats = 0, vbeats = 0
+        var lastScene = ""
+        var kickAt: [String] = []
+        var sceneLog: [String] = []
+        for i in 0..<(60 * 30) {
+            let block = (0..<1600).map { _ -> Float in defer { t += 1 / sr }; return Float(arrangement(t)) }
+            a.push(block, sampleRate: sr)
+            let f = a.analyze(sensitivity: 1, smoothing: 0.65)
+            if f.kick { kicks += 1; if t > 4 && t < 7 { kickAt.append(String(format: "%.0f", t.truncatingRemainder(dividingBy: 0.5) * 1000)) } }
+            if f.snare { snares += 1 }; if f.hat { hats += 1 }; if f.volumeBeat { vbeats += 1 }
+            _ = v.frame(settings, MusicVisualizer.Input(f), time: t)
+            let sc = v.sceneName ?? "-"
+            if sc != lastScene { sceneLog.append(String(format: "%.1fs %@", t, sc)); lastScene = sc }
+            if (i + 1) % 60 == 0 {
+                print(String(format: "t=%4.0fs  bpm %5.1f  beat %3d (bar pos %d)  section %-9@  kicks %2d snares %2d hats %2d volBeats %2d",
+                             t, f.bpm, f.beatCount, f.beatInBar, f.section.rawValue as NSString, kicks, snares, hats, vbeats))
+                kicks = 0; snares = 0; hats = 0; vbeats = 0
+            }
+        }
+        print("Auto Show scenes:", sceneLog.joined(separator: " → "))
+        print("kick times within the beat (ms), 4–7 s:", kickAt.joined(separator: " "))
+    }
 
     /// `--music-selftest`: feed synthetic audio through the analyser + visualiser and print results.
     static func musicSelfTest() {
