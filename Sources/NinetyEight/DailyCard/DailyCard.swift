@@ -400,4 +400,58 @@ struct DailyCardView: View {
         .font(f(9.5, .medium))
     }
 
+    // MARK: Background
+
+    @ViewBuilder private var background: some View {
+        let p = phase * 2 * .pi
+        ZStack {
+            LinearGradient(colors: pal.background, startPoint: .topLeading, endPoint: .bottomTrailing)
+            switch pal.decoration {
+            case .aurora:
+                Ellipse().fill(accent.opacity(0.35)).frame(width: 260, height: 70).blur(radius: 30)
+                    .offset(x: 70 * cos(p), y: -40 + 10 * sin(p))
+                Ellipse().fill(Color.purple.opacity(0.35)).frame(width: 220, height: 60).blur(radius: 30)
+                    .offset(x: -60 * cos(p), y: 50)
+            case .stars:
+                Canvas { ctx, size in
+                    var rng = SeededRandom(17)
+                    for _ in 0..<60 {
+                        let x = rng.range(0, Double(size.width)), y = rng.range(0, Double(size.height)), ph = rng.next()
+                        let a = 0.25 + 0.75 * abs(sin((phase + ph) * 2 * .pi))
+                        ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.6, height: 1.6)), with: .color(.white.opacity(a)))
+                    }
+                }
+            case .glow:
+                Circle().fill(accent.opacity(0.35)).frame(width: 180).blur(radius: 40).offset(x: 110 + 20 * cos(p), y: -60)
+            case .waves:
+                Canvas { ctx, size in
+                    for k in 0..<3 {
+                        var path = Path()
+                        path.move(to: CGPoint(x: 0, y: size.height))
+                        for x in stride(from: 0.0, through: Double(size.width), by: 4) {
+                            path.addLine(to: CGPoint(x: x, y: 140 + Double(k) * 10 + 5 * sin(x / 30 + p * Double(k + 1))))
+                        }
+                        path.addLine(to: CGPoint(x: size.width, y: size.height)); path.closeSubpath()
+                        ctx.fill(path, with: .color(.white.opacity(0.06 + Double(k) * 0.03)))
+                    }
+                }
+            case .grid:
+                Canvas { ctx, size in
+                    var path = Path()
+                    let off = phase * 20
+                    for x in stride(from: 0.0, through: Double(size.width), by: 20) { path.move(to: CGPoint(x: x, y: 0)); path.addLine(to: CGPoint(x: x, y: size.height)) }
+                    for y in stride(from: off - 20, through: Double(size.height), by: 20) { path.move(to: CGPoint(x: 0, y: y)); path.addLine(to: CGPoint(x: size.width, y: y)) }
+                    ctx.stroke(path, with: .color(accent.opacity(0.14)), lineWidth: 1)
+                }
+            case .scan:
+                Canvas { ctx, size in
+                    for y in stride(from: 0.0, through: Double(size.height), by: 3) {
+                        ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(.black.opacity(0.35)))
+                    }
+                }
+            case .none:
+                EmptyView()
+            }
+        }
+    }
 }
