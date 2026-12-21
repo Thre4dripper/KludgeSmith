@@ -237,4 +237,167 @@ struct DailyCardView: View {
         }
     }
 
+    // MARK: Layouts
+
+    private var hero: some View {
+        VStack(spacing: 5) {
+            if cfg.showWeekday { Text(weekday).font(f(12, .heavy)).kerning(3).foregroundStyle(accent) }
+            Text(dateText).font(f(cfg.format == .long ? 28 : 38, .bold)).minimumScaleFactor(0.5).lineLimit(1)
+                .shadow(color: accent.opacity(0.5), radius: 8)
+            infoChips
+            if cfg.showYearProgress || cfg.showWeek {
+                HStack(spacing: 6) {
+                    if cfg.showWeek { Text("W\(week) · Day \(dayOfYear)").font(f(8.5, .semibold)).foregroundStyle(pal.secondary) }
+                    if cfg.showYearProgress { progressBar }
+                }
+                .padding(.horizontal, 30)
+            }
+            if let c = countdownText { Text(c).font(f(9, .semibold)).foregroundStyle(accent) }
+            else if cfg.showLine { Text(DailyLine.forDay(data.date)).font(f(9).italic()).foregroundStyle(pal.secondary) }
+        }
+        .padding(12)
+    }
+
+    private var dashboard: some View {
+        VStack(spacing: 6) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if cfg.showWeekday { Text(weekday).font(f(10, .heavy)).kerning(2).foregroundStyle(accent) }
+                    Text(fmt("dd")).font(f(54, .heavy)).lineLimit(1).padding(.vertical, -4)
+                    Text(fmt("MMMM yyyy")).font(f(11, .semibold)).foregroundStyle(pal.secondary)
+                    if cfg.showWeek { Text("Week \(week) · Day \(dayOfYear)").font(f(8.5)).foregroundStyle(pal.secondary) }
+                }
+                Spacer(minLength: 0)
+                Rectangle().fill(pal.text.opacity(0.15)).frame(width: 1).padding(.vertical, 6)
+                VStack(alignment: .leading, spacing: 3) {
+                    if cfg.showWeather {
+                        HStack(spacing: 6) {
+                            weatherIcon(26)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(hiLo).font(f(14, .bold))
+                                Text(data.weather?.condition ?? "Weather").font(f(9)).foregroundStyle(pal.secondary)
+                            }
+                        }
+                        if let w = data.weather, w.rainChance > 0 {
+                            Label("\(w.rainChance)% rain", systemImage: "drop.fill").font(f(8.5)).foregroundStyle(pal.secondary)
+                        }
+                    }
+                    if cfg.showSun, let w = data.weather {
+                        HStack(spacing: 6) {
+                            Label(time(w.sunrise), systemImage: "sunrise.fill"); Label(time(w.sunset), systemImage: "sunset.fill")
+                        }
+                        .font(f(8.5, .medium)).foregroundStyle(pal.secondary)
+                    }
+                    if cfg.showMoon { Label(Moon.name(moonPhase), systemImage: Moon.symbol(moonPhase)).font(f(8.5)).foregroundStyle(pal.secondary) }
+                }
+                .frame(width: 128, alignment: .leading)
+            }
+            if cfg.showYearProgress { progressBar }
+            if let c = countdownText { Text(c).font(f(9, .semibold)).foregroundStyle(accent).frame(maxWidth: .infinity, alignment: .leading) }
+            else if cfg.showLine { Text(DailyLine.forDay(data.date)).font(f(8.5).italic()).foregroundStyle(pal.secondary).frame(maxWidth: .infinity, alignment: .leading) }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+    }
+
+    private var weatherLayout: some View {
+        VStack(spacing: 4) {
+            HStack {
+                Text(cfg.showWeekday ? "\(fmt("EEE").uppercased()) · \(dateText)" : dateText).font(f(10.5, .bold))
+                Spacer()
+                if let p = data.placeName { Label(p, systemImage: "location.fill").font(f(9, .medium)).foregroundStyle(pal.secondary).lineLimit(1) }
+            }
+            HStack(spacing: 12) {
+                weatherIcon(50)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(data.weather.map { temp($0.tempNow) } ?? "--°").font(f(42, .heavy))
+                    Text(data.weather.map { "\($0.condition) · \(hiLo)" } ?? "Choose a city on the Screen page").font(f(10, .medium)).foregroundStyle(pal.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 2)
+            HStack(spacing: 4) {
+                if let w = data.weather { chip("drop.fill", "\(w.rainChance)%") }
+                if cfg.showSun, let w = data.weather { chip("sunrise.fill", time(w.sunrise)); chip("sunset.fill", time(w.sunset)) }
+                if cfg.showMoon { chip(Moon.symbol(moonPhase), "") }
+                Spacer(minLength: 0)
+            }
+            if let c = countdownText { Text(c).font(f(9, .semibold)).foregroundStyle(accent).frame(maxWidth: .infinity, alignment: .leading) }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+    }
+
+    private var split: some View {
+        HStack(spacing: 0) {
+            ZStack {
+                accent.opacity(0.9)
+                VStack(spacing: 0) {
+                    if cfg.showWeekday { Text(fmt("EEE").uppercased()).font(f(13, .heavy)).kerning(2) }
+                    Text(fmt("d")).font(f(64, .heavy)).padding(.vertical, -6)
+                    Text(fmt("MMM yyyy").uppercased()).font(f(10, .bold)).kerning(1)
+                }
+                .foregroundStyle(Color.black.opacity(0.82))
+            }
+            .frame(width: 118)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(dateText).font(f(15, .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                if cfg.showWeather { row(data.weather?.symbol ?? "cloud.sun", data.weather.map { "\($0.condition) \(hiLo)" } ?? "Add a city", multicolor: true) }
+                if cfg.showSun, let w = data.weather { row("sunrise.fill", "\(time(w.sunrise))  ·  \(time(w.sunset))") }
+                if cfg.showMoon { row(Moon.symbol(moonPhase), Moon.name(moonPhase)) }
+                if cfg.showWeek { row("calendar", "Week \(week) · Day \(dayOfYear)/\(daysInYear)") }
+                if let c = countdownText { row("hourglass", c) }
+                else if cfg.showLine { Text(DailyLine.forDay(data.date)).font(f(8.5).italic()).foregroundStyle(pal.secondary).lineLimit(2) }
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func row(_ symbol: String, _ text: String, multicolor: Bool = false) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).symbolRenderingMode(multicolor ? .multicolor : .monochrome)
+                .foregroundStyle(multicolor ? AnyShapeStyle(.primary) : AnyShapeStyle(accent)).frame(width: 14)
+            Text(text).font(f(9.5, .medium)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+    }
+
+    private var minimal: some View {
+        VStack(spacing: 8) {
+            if cfg.showWeekday { Text(fmt("EEEE")).font(f(13, .medium)).foregroundStyle(pal.secondary) }
+            Text(dateText).font(f(cfg.format == .long ? 26 : 34, .light)).lineLimit(1).minimumScaleFactor(0.5)
+            Capsule().fill(accent).frame(width: 40, height: 2)
+            if cfg.showWeather, let w = data.weather {
+                HStack(spacing: 5) { weatherIcon(13); Text("\(temp(w.tempMax)) · \(w.condition)") }.font(f(10)).foregroundStyle(pal.secondary)
+            } else if cfg.showLine {
+                Text(DailyLine.forDay(data.date)).font(f(10).italic()).foregroundStyle(pal.secondary)
+            }
+        }
+        .padding(14)
+    }
+
+    private var terminal: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            line("date", "\(dateText) \(fmt("EEE").uppercased())")
+            if cfg.showWeather { line("weather", data.weather.map { "\($0.condition.lowercased()) \(hiLo)" } ?? "no city set") }
+            if cfg.showSun, let w = data.weather { line("sun", "↑\(time(w.sunrise)) ↓\(time(w.sunset))") }
+            if cfg.showMoon { line("moon", Moon.name(moonPhase).lowercased()) }
+            if cfg.showWeek { line("week", "w\(week) day \(dayOfYear)/\(daysInYear)") }
+            if let c = countdownText { line("count", c.lowercased()) }
+            HStack(spacing: 0) {
+                Text("> \(cfg.showLine ? DailyLine.forDay(data.date).lowercased() : "ready")")
+                Text(phase.truncatingRemainder(dividingBy: 0.34) < 0.17 ? "█" : " ")
+            }
+            .font(f(9.5, .semibold)).foregroundStyle(accent)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+    }
+
+    private func line(_ k: String, _ v: String) -> some View {
+        HStack(spacing: 0) {
+            Text("$ \(k)".padding(toLength: 10, withPad: " ", startingAt: 0)).foregroundStyle(pal.secondary)
+            Text(v).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .font(f(9.5, .medium))
+    }
+
 }
