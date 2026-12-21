@@ -80,6 +80,7 @@ extension RootView {
         switch page {
         case .lighting: LightingView()
         case .perKey: PerKeyView()
+        case .keymap: KeymapView()
         }
     }
 }
