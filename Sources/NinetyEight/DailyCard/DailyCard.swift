@@ -455,3 +455,20 @@ struct DailyCardView: View {
         }
     }
 }
+
+@MainActor
+enum DailyCardRenderer {
+    /// One or more frames at 320 × 172 for upload; animated cards use 6 frames.
+    static func frames(_ cfg: DailyCardConfig, data: DailyCardData) -> [CGImage] {
+        let n = cfg.animated ? 6 : 1
+        return (0..<n).compactMap { i in render(cfg, data: data, phase: Double(i) / Double(n), scale: 1) }
+    }
+
+    static func render(_ cfg: DailyCardConfig, data: DailyCardData, phase: Double = 0, scale: CGFloat = 1) -> CGImage? {
+        let r = ImageRenderer(content: DailyCardView(cfg: cfg, data: data, phase: phase))
+        r.scale = scale
+        return r.cgImage
+    }
+
+    static let frameMs = 500
+}
