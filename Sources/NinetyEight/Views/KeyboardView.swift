@@ -161,3 +161,54 @@ struct GPUComposite: ViewModifier {
     }
 }
 
+/// Approximate on-screen preview of the keyboard's built-in effects.
+enum EffectPreview {
+    static func colour(for key: KeyCap, effect: LightingEffect, profile: Profile?, table: EffectColorTable,
+                       perKey: PerKeyColors, t: Double) -> Color {
+        let layout = KeyLayout.s98
+        let level = Double(profile?.brightness(for: effect) ?? 5) / 5
+        let speed = 0.4 + Double(profile?.speed(for: effect) ?? 2) * 0.35
+        let slot = profile?.colourSlot(for: effect) ?? 0
+        let nx = (key.x - layout.bounds.minX) / layout.bounds.width
+        let ny = (key.y - layout.bounds.minY) / layout.bounds.height
+        let multi = slot >= 7 || !effect.hasColour
+        // "Mixed colours" on the keyboard: every key keeps its own colour from a rainbow
+        // spread across the board; the effect then animates brightness, not the hues.
+        let base: Color = multi ? Color(hue: min(0.999, nx * 0.92 + ny * 0.08), saturation: 0.85, brightness: 1)
+                                : table[effect, min(slot, 6)].color
+        func dim(_ c: Color, _ f: Double) -> Color { c.opacity(max(0.05, min(1, f * level))) }
+
+        switch effect {
+        case .off:
+            return Color.white.opacity(0.04)
+        case .staticLight:
+            return dim(base, 1)
+        case .breathing:
+            return dim(base, 0.25 + 0.75 * (0.5 + 0.5 * sin(t * speed * 2)))
+        case .rainbow, .neonStream, .waterfall:
+            let v = effect == .waterfall ? ny : nx
+            return dim(Color(hue: (v - t * 0.15 * speed).truncatingRemainder(dividingBy: 1) + 1, saturation: 0.85, brightness: 1)
+                .opacity(1), 1)
+        case .rainbowWheel, .windmill, .blossoming:
+            let a = atan2(ny - 0.5, nx - 0.5) / (2 * .pi) + 0.5
+            return dim(Color(hue: (a + t * 0.12 * speed).truncatingRemainder(dividingBy: 1), saturation: 0.85, brightness: 1), 1)
+        case .sineWave, .sideScan:
+            let w = 0.5 + 0.5 * sin((nx * 6) - t * speed * 2.5)
+            return dim(base, 0.15 + 0.85 * w)
+        case .ripple, .reaction, .flashAway, .shadowDisappear:
+            let d = hypot(nx - 0.5, (ny - 0.5) * 0.5)
+            let w = 0.5 + 0.5 * sin(d * 18 - t * speed * 3)
+            return dim(base, 0.1 + 0.9 * pow(w, 3))
+        case .starsTwinkle, .raindrops:
+            let seed = Double((key.index * 7919) % 97) / 97
+            let w = 0.5 + 0.5 * sin(t * speed * 2 + seed * 40)
+            return dim(base, pow(w, 6))
+        case .retroSnake:
+            let pos = (t * speed * 0.25).truncatingRemainder(dividingBy: 1)
+            let d = abs(nx - pos)
+            return dim(base, d < 0.12 ? 1 - d * 6 : 0.08)
+        case .custom:
+            return dim(perKey[key.index].color, 1)
+        }
+    }
+}
