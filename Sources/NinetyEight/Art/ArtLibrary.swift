@@ -43,6 +43,17 @@ enum ArtLibrary {
         add("Bouncing 98", .retro, ms: 6000, Gen.bounce("98"))
         add("Bouncing Hi", .retro, ms: 6000, Gen.bounce("HI!"))
 
+        // Cinema
+        let marquees: [(String, UInt32)] = [("NOW SHOWING", 0x4a0010), ("COMING SOON", 0x2a0a40), ("PREMIERE", 0x101830),
+                                            ("MOVIE NIGHT", 0x3a1200), ("POPCORN TIME", 0x4a2a00), ("THE END", 0x1a1a1a)]
+        for (w, bg) in marquees {
+            add(w.capitalized, .cinema, ms: 1800, Gen.marquee(w, bg: bg))
+        }
+        add("Countdown Leader", .cinema, ms: 5000, Gen.countdown())
+        add("Film Reel Silver", .cinema, ms: 2000, Gen.filmReel(0xbfc5cc))
+        add("Film Reel Gold", .cinema, ms: 2000, Gen.filmReel(0xd4a73c))
+        add("Lights Camera", .cinema, Gen.banner("ACTION!", style: .chrome, hue: 0.1, sub: "SCENE 1 · TAKE 3"))
+
         // Space
         add("Warp Speed", .space, ms: 1600, Gen.starfield(tint: 0x9fd3ff, streaks: true))
         add("Hyperdrive Gold", .space, ms: 1600, Gen.starfield(tint: 0xffd27a, streaks: true))

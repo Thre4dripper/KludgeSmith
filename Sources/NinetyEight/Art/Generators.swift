@@ -852,4 +852,69 @@ enum Gen {
         }
     }
 
+    // MARK: Cinema
+
+    static func marquee(_ text: String, bg: UInt32) -> Draw {
+        { ctx, t in
+            Art.vGradient(ctx, [Art.c(bg), Art.c(0x120006)])
+            let rect = CGRect(x: 14, y: 14, width: W - 28, height: H - 28)
+            var bulbs = [CGPoint]()
+            var x = rect.minX; while x <= rect.maxX { bulbs.append(CGPoint(x: x, y: rect.minY)); x += 14 }
+            var y = rect.minY + 14; while y <= rect.maxY { bulbs.append(CGPoint(x: rect.maxX, y: y)); y += 14 }
+            x = rect.maxX - 14; while x >= rect.minX { bulbs.append(CGPoint(x: x, y: rect.maxY)); x -= 14 }
+            y = rect.maxY - 14; while y > rect.minY { bulbs.append(CGPoint(x: rect.minX, y: y)); y -= 14 }
+            let step = Int(t * 9)
+            for (i, b) in bulbs.enumerated() {
+                let on = (i + step) % 3 == 0
+                Art.glowDot(ctx, b, 3.2, on ? Art.c(0xffe9a8) : Art.c(0x6b4b1a), glow: on ? 10 : 0)
+            }
+            Art.text(ctx, text, size: 36, weight: .black, design: .serif, color: Art.c(0xffd76a), at: CGPoint(x: W / 2, y: H / 2), glow: Art.c(0xffb020), glowRadius: 12, maxWidth: W - 70)
+        }
+    }
+
+    static func countdown() -> Draw {
+        { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x3a3226), Art.c(0x1c1812)])
+            let n = 5 - Int(t * 5), f = (t * 5).truncatingRemainder(dividingBy: 1)
+            let c = CGPoint(x: W / 2, y: H / 2), r: CGFloat = 70
+            ctx.move(to: c); ctx.addArc(center: c, radius: r, startAngle: -.pi / 2, endAngle: CGFloat(-.pi / 2 + f * tau), clockwise: false)
+            ctx.closePath(); ctx.setFillColor(Art.c(0x000000, 0.35)); ctx.fillPath()
+            ctx.setStrokeColor(Art.c(0xf2e6c9, 0.85)); ctx.setLineWidth(2.5)
+            ctx.strokeEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            ctx.strokeEllipse(in: CGRect(x: c.x - r + 10, y: c.y - r + 10, width: 2 * r - 20, height: 2 * r - 20))
+            ctx.move(to: CGPoint(x: 0, y: c.y)); ctx.addLine(to: CGPoint(x: W, y: c.y))
+            ctx.move(to: CGPoint(x: c.x, y: 0)); ctx.addLine(to: CGPoint(x: c.x, y: H)); ctx.strokePath()
+            Art.text(ctx, "\(n)", size: 84, weight: .bold, design: .serif, color: Art.c(0xf7efdc), at: CGPoint(x: c.x, y: c.y + 2))
+            var rng = SeededRandom(UInt64(t * 1000) + 9)
+            for _ in 0..<120 { ctx.setFillColor(CGColor(gray: rng.next(), alpha: 0.18)); ctx.fill(CGRect(x: rng.range(0, 320), y: rng.range(0, 172), width: 1.2, height: 1.2)) }
+            for _ in 0..<2 { ctx.setFillColor(CGColor(gray: 0, alpha: 0.3)); ctx.fill(CGRect(x: rng.range(0, 320), y: 0, width: 1, height: H)) }
+            Art.vignette(ctx, 0.75)
+        }
+    }
+
+    static func filmReel(_ tint: UInt32) -> Draw {
+        { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x111111), Art.c(0x050505)])
+            for (cx, cy, r) in [(CGFloat(96), CGFloat(66), CGFloat(44)), (CGFloat(224), CGFloat(66), CGFloat(44))] {
+                ctx.saveGState(); ctx.translateBy(x: cx, y: cy); ctx.rotate(by: CGFloat(t * tau))
+                ctx.setFillColor(Art.c(tint)); ctx.fillEllipse(in: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r))
+                ctx.setFillColor(Art.c(0x111111))
+                for k in 0..<5 {
+                    let a = Double(k) / 5 * tau
+                    ctx.fillEllipse(in: CGRect(x: CGFloat(cos(a)) * 24 - 11, y: CGFloat(sin(a)) * 24 - 11, width: 22, height: 22))
+                }
+                ctx.fillEllipse(in: CGRect(x: -5, y: -5, width: 10, height: 10))
+                ctx.restoreGState()
+            }
+            let strip = CGRect(x: 0, y: 124, width: W, height: 36)
+            ctx.setFillColor(Art.c(0x1d1d1d)); ctx.fill(strip)
+            let off = CGFloat(t * 24)
+            for k in stride(from: -24, to: 344, by: 24) {
+                ctx.setFillColor(Art.c(0x000000)); ctx.fill(CGRect(x: CGFloat(k) + off, y: 127, width: 10, height: 5))
+                ctx.fill(CGRect(x: CGFloat(k) + off, y: 152, width: 10, height: 5))
+                ctx.setFillColor(Art.c(tint, 0.35)); ctx.fill(CGRect(x: CGFloat(k) + off - 6, y: 134, width: 20, height: 16))
+            }
+        }
+    }
+
 }
