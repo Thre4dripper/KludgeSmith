@@ -76,3 +76,35 @@ struct DailyCardConfig: Codable, Equatable {
     }
 }
 
+// MARK: - Theme palette
+
+struct CardPalette {
+    let background: [Color]
+    let text: Color
+    let secondary: Color
+    let accent: Color
+    let decoration: Decoration
+    enum Decoration { case aurora, stars, glow, waves, grid, scan, none }
+
+    static func of(_ t: DailyCardConfig.Theme) -> CardPalette {
+        switch t {
+        case .aurora: .init(background: [rgb(0x24104f), rgb(0x053a52)], text: .white, secondary: .white.opacity(0.7), accent: rgb(0x6ee7ff), decoration: .aurora)
+        case .midnight: .init(background: [rgb(0x0b1026), rgb(0x020309)], text: .white, secondary: .white.opacity(0.65), accent: rgb(0xa5b4fc), decoration: .stars)
+        case .sunset: .init(background: [rgb(0x5b1350), rgb(0xf0712c)], text: .white, secondary: .white.opacity(0.78), accent: rgb(0xffe08a), decoration: .glow)
+        case .ocean: .init(background: [rgb(0x05254a), rgb(0x0a6e8a)], text: .white, secondary: .white.opacity(0.72), accent: rgb(0x7ef9ff), decoration: .waves)
+        case .forest: .init(background: [rgb(0x0b2a17), rgb(0x2f5d1e)], text: .white, secondary: .white.opacity(0.7), accent: rgb(0xc7f9a0), decoration: .glow)
+        case .ember: .init(background: [rgb(0x1c0806), rgb(0x6b1a0a)], text: .white, secondary: .white.opacity(0.7), accent: rgb(0xffa24c), decoration: .glow)
+        case .candy: .init(background: [rgb(0xff8fc7), rgb(0x9b8cff)], text: .white, secondary: .white.opacity(0.85), accent: rgb(0xfff3a0), decoration: .glow)
+        case .neon: .init(background: [rgb(0x0a0614), rgb(0x1a0830)], text: .white, secondary: .white.opacity(0.7), accent: rgb(0xff3df2), decoration: .grid)
+        case .glacier: .init(background: [rgb(0xe8f6ff), rgb(0xb8dcf5)], text: rgb(0x0b2545), secondary: rgb(0x0b2545).opacity(0.65), accent: rgb(0x1d70b8), decoration: .none)
+        case .paper: .init(background: [rgb(0xf7f3ea), rgb(0xebe4d4)], text: rgb(0x1f1b16), secondary: rgb(0x1f1b16).opacity(0.6), accent: rgb(0xc2410c), decoration: .none)
+        case .mono: .init(background: [rgb(0x111111), rgb(0x050505)], text: .white, secondary: .white.opacity(0.55), accent: .white, decoration: .none)
+        case .terminal: .init(background: [rgb(0x020a04), rgb(0x000000)], text: rgb(0x8dff9e), secondary: rgb(0x39ff6a).opacity(0.65), accent: rgb(0x39ff6a), decoration: .scan)
+        }
+    }
+
+    static func rgb(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+}
+
