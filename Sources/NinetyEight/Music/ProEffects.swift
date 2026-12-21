@@ -81,6 +81,18 @@ final class ProEffects {
                 out[k.index] = scroll[side][col] * (1 - 0.18 * abs(Double(k.row) - 2.5) / 2.5)
             }
 
+        case .wavelength:
+            // LedFx "wavelength": each column is a band (bass in the middle, treble at the edges),
+            // coloured by position, brightness from its level kicked up by punch, lit outward from the middle row
+            for k in keys {
+                let fr2 = stereo ? (k.nx < 0.5 ? fl! : fr!) : f
+                let band = min(Analyzer.bandCount - 1, Int(k.dc * Double(Analyzer.bandCount - 1) + 0.5))
+                let v = min(1.2, Double(fr2.level[band]) * 0.8 + Double(fr2.punch[band]) * 0.9)
+                let rowDist = abs(Double(k.row) - 2.5) / 2.5
+                let fill = max(0, min(1, (v * 1.25 - rowDist * 0.9) / 0.25 + 0.3))
+                out[k.index] = pal(k.dc) * (fill * min(1, 0.35 + v))
+            }
+
         default:
             return nil
         }
