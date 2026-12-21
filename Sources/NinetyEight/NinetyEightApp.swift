@@ -33,6 +33,9 @@ enum DevFlags {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
+            Task { @MainActor in await Snapshotter.run(to: URL(fileURLWithPath: CommandLine.arguments[i + 1])) }
+        }
     }
 
     // Keep running in the menu bar (clock sync) after the window closes.
@@ -157,6 +160,69 @@ struct MenuBarView: View {
             Label(title, systemImage: symbol).font(.callout)
             Spacer()
             Toggle("", isOn: b).toggleStyle(.switch).labelsHidden().controlSize(.small)
+        }
+    }
+}
+
+// MARK: - Snapshots
+
+/// Developer aid: `NinetyEight --snapshot <dir>` renders every page (and the menu-bar panel) to PNG and quits.
+@MainActor
+enum Snapshotter {
+    static func run(to dir: URL) async {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let model = AppModel()
+        model.readOnly = true   // snapshots must never write to a keyboard
+        if !CommandLine.arguments.contains("--offline") { model.start() }
+        try? await Task.sleep(for: .seconds(3))
+        for page in Page.allCases {
+            render(RootView(initialPage: page).environment(model), size: NSSize(width: 1600, height: 1000),
+                   to: dir.appendingPathComponent(page.rawValue.replacingOccurrences(of: " ", with: "_").replacingOccurrences(of: "&", with: "and") + ".png"))
+            try? await Task.sleep(for: .seconds(1.2))
+        }
+        render(MenuBarView().environment(model), size: NSSize(width: 330, height: 520), to: dir.appendingPathComponent("MenuBar.png"))
+        try? await Task.sleep(for: .seconds(1.2))
+        render(ZStack(alignment: .top) { Backdrop(); DailyCardEditor().padding(30) }.environment(model),
+               size: NSSize(width: 1500, height: 1400), to: dir.appendingPathComponent("DailyCard.png"))
+        try? await Task.sleep(for: .seconds(1.2))
+        contactSheet(.stoic, to: dir.appendingPathComponent("Stoic.png"))
+        NSApp.terminate(nil)
+    }
+
+    /// All presets of a section, one frame each, in a 3-column grid.
+    private static func contactSheet(_ section: ArtSection, to url: URL) {
+        let items = ArtLibrary.items(in: section)
+        let cols = 3, rows = (items.count + cols - 1) / cols
+        let w = 320, h = 172, gap = 8
+        guard let ctx = CGContext(data: nil, width: cols * (w + gap), height: rows * (h + gap), bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: Art.space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+        ctx.setFillColor(CGColor(gray: 0.1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: ctx.width, height: ctx.height))
+        for (i, p) in items.enumerated() {
+            guard let img = ArtRenderer.frame(p, phase: 0.25) else { continue }
+            let x = (i % cols) * (w + gap), y = ctx.height - (i / cols + 1) * (h + gap)
+            ctx.draw(img, in: CGRect(x: x, y: y, width: w, height: h))
+        }
+        if let img = ctx.makeImage() { try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: url) }
+    }
+
+    private static var windows: [NSWindow] = []
+
+
+    private static func render<V: View>(_ view: V, size: NSSize, to url: URL) {
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size),
+                              styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = host
+        window.orderFront(nil)
+        windows.append(window)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                host.cacheDisplay(in: host.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: url)
+            }
+            window.orderOut(nil)
+            window.contentView = nil   // stop its animations
         }
     }
 }

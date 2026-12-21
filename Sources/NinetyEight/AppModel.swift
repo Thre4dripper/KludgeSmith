@@ -62,6 +62,8 @@ final class AppModel {
     var banner: Banner?
     var screenProgress: Double?
     var launchAtLogin = SMAppService.mainApp.status == .enabled
+    /// Developer snapshots: never write anything to a keyboard.
+    var readOnly = false
 
     struct Banner: Identifiable, Equatable {
         enum Kind { case success, error, info }
@@ -223,6 +225,7 @@ final class AppModel {
     func notify(_ text: String) { banner = Banner(kind: .success, text: text) }
 
     private func perform(_ label: String, success: String? = nil, _ work: (Keyboard) async throws -> Void) async {
+        guard !readOnly else { return }
         guard let kb = selected else { show(S98Error.notConnected); return }
         activity = label
         defer { activity = nil }
@@ -351,6 +354,7 @@ final class AppModel {
     var verifiedDevices: [S98Device] { keyboards.filter { $0.model.verified }.map(\.device) }
 
     func startMusic() {
+        guard !readOnly else { return }
         music.start(settings: config.music, devices: verifiedDevices, correction: config.colorCorrection)
         if let e = music.error { banner = Banner(kind: .error, text: e) }
     }
@@ -423,6 +427,7 @@ final class AppModel {
     }
 
     func syncClock(_ kb: Keyboard, manual: Bool = false) async {
+        guard !readOnly else { return }
         // Don't interleave with a screen upload on the same keyboard.
         guard screenProgress == nil || kb.id != selectedID else { return }
         do {
