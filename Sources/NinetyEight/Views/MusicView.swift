@@ -167,6 +167,24 @@ struct MusicView: View {
         .onAppear { inputs = InputDevice.all() }
     }
 
+    private func sectionSymbol(_ s: AnalysisFrame.Section) -> String {
+        switch s {
+        case .groove: "music.note"
+        case .breakdown: "moon.fill"
+        case .buildup: "arrow.up.right"
+        case .drop: "bolt.fill"
+        }
+    }
+
+    private func sectionTint(_ s: AnalysisFrame.Section) -> Color {
+        switch s {
+        case .groove: .white
+        case .breakdown: .cyan
+        case .buildup: .yellow
+        case .drop: .pink
+        }
+    }
+
     // MARK: Speakers
 
     private func speakerKeys(_ s: MusicSettings) -> (Int, Int) {
@@ -351,5 +369,21 @@ struct LevelMeter: View {
                 Capsule().fill(Theme.gradient).frame(width: g.size.width * CGFloat(max(0, min(1, level))))
             }
         }
+    }
+}
+
+/// Four dots for the beats of the bar; the current one is lit.
+private struct BeatDots: View {
+    let beatInBar: Int
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<4, id: \.self) { i in
+                Circle()
+                    .fill(i == beatInBar ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Color.white.opacity(0.14)))
+                    .frame(width: i == 0 ? 11 : 9, height: i == 0 ? 11 : 9)
+                    .shadow(color: i == beatInBar ? Theme.accent.opacity(0.8) : .clear, radius: 5)
+            }
+        }
+        .animation(.easeOut(duration: 0.08), value: beatInBar)
     }
 }
