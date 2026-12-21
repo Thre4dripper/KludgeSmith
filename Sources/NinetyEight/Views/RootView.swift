@@ -78,6 +78,7 @@ struct RootView: View {
 extension RootView {
     @ViewBuilder var pageBody: some View {
         switch page {
+        case .overview: OverviewView(page: $page)
         case .lighting: LightingView()
         case .perKey: PerKeyView()
         case .keymap: KeymapView()
@@ -206,6 +207,124 @@ struct Sidebar: View {
         .buttonStyle(.plain)
     }
 }
+
+// MARK: - Overview
+
+struct OverviewView: View {
+    @Environment(AppModel.self) private var model
+    @Binding var page: Page
+
+    var body: some View {
+        let kb = model.selected
+        VStack(alignment: .leading, spacing: 24) {
+            PageHeader(title: kb?.name ?? "Overview", subtitle: "Controlled natively on macOS over USB.") {
+                HStack(spacing: 8) {
+                    if let f = kb?.info?.firmware { Chip(text: "Firmware \(f)", symbol: "cpu") }
+                    Chip(text: kb?.model.verified == true ? "US layout" : "Regional layout", symbol: "globe")
+                    Chip(text: "Connected", symbol: "checkmark.circle.fill", tint: .green)
+                }
+            }
+
+            TimelineView(.periodic(from: .now, by: overviewTick)) { ctx in
+                let t = ctx.date.timeIntervalSinceReferenceDate
+                let effect = model.profile?.effect ?? .off
+                KeyboardView(colour: { EffectPreview.colour(for: $0, effect: effect, profile: model.profile,
+                                                            table: model.config.effectColors, perKey: model.config.perKey, t: t) },
+                             screenText: clockText(ctx.date),
+                             screenImage: screenFrame(t), gpu: true)
+                    .frame(maxHeight: 440)
+                    .padding(.vertical, 6)
+            }
+
+            HStack(spacing: 16) {
+                stat("sparkles", "Lighting", model.profile?.effect.name ?? "—") { page = .lighting }
+                stat("sun.max.fill", "Brightness", model.profile.map { "\($0.brightness(for: $0.effect)) / 5" } ?? "—") { page = .lighting }
+                stat("clock.fill", "Screen clock", model.config.clockSync ? (model.config.twelveHour ? "12-hour" : "24-hour") : "Off") { page = .clock }
+                stat("arrow.triangle.2.circlepath", "Last sync",
+                     model.lastClockSync.map { $0.formatted(date: .omitted, time: .shortened) } ?? "—") { page = .clock }
+            }
+
+            HStack(alignment: .top, spacing: 16) {
+            Card("Quick effects", symbol: "wand.and.stars",
+                 trailing: AnyView(Button("All effects") { page = .lighting }.buttonStyle(.pill))) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 10)], spacing: 10) {
+                    ForEach([LightingEffect.off, .staticLight, .breathing, .rainbow, .ripple, .neonStream, .starsTwinkle, .custom]) { e in
+                        Tile(selected: model.profile?.effect == e, action: { model.setEffect(e) }) {
+                            VStack(spacing: 6) {
+                                Image(systemName: e.symbol).font(.title3)
+                                Text(e.name).font(.caption.weight(.medium)).lineLimit(1)
+                            }
+                        }
+                    }
+                }
+            }
+            screenCard.frame(width: 420)
+            }
+        }
+    }
+
+    /// Redraw rate: smooth only when something moves (animated effect or animated screen image).
+    private var overviewTick: TimeInterval {
+        var t = (model.profile?.effect.isAnimated ?? false) ? 1.0 / 24 : 1.0
+        if model.screenPreview.count > 1 { t = min(t, Double(model.screenPreviewMs) / 1000) }
+        return t
+    }
+
+    /// Current frame of what's on the keyboard screen (animated from the saved preview).
+    private func screenFrame(_ t: TimeInterval) -> CGImage? {
+        let f = model.screenPreview
+        guard !f.isEmpty else { return nil }
+        return f[Int(t * 1000 / Double(model.screenPreviewMs)) % f.count]
+    }
+
+    private var screenCard: some View {
+        Card("On the screen", symbol: "photo.on.rectangle.angled",
+             trailing: AnyView(Button("Change") { page = .screen }.buttonStyle(.pill))) {
+            if model.screenPreview.isEmpty {
+                Text("Nothing uploaded from this app yet. Pick an animation, your own GIF, or the daily card.")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                TimelineView(.periodic(from: .now, by: Double(model.screenPreviewMs) / 1000)) { ctx in
+                    if let img = screenFrame(ctx.date.timeIntervalSinceReferenceDate) {
+                        Image(decorative: img, scale: 1).resizable().interpolation(.high)
+                            .aspectRatio(320 / 172, contentMode: .fit)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.stroke))
+                    }
+                }
+                HStack {
+                    Text(model.config.screenTitle ?? "Screen image").font(.callout.weight(.semibold)).lineLimit(1)
+                    Spacer()
+                    if let d = model.config.screenUploadedAt {
+                        Text(d.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Text("\(model.screenPreview.count) frame\(model.screenPreview.count == 1 ? "" : "s") · shown on the keyboard's picture page")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    func clockText(_ d: Date) -> String {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+        return String(format: "%02d:%02d", model.displayHour(c.hour ?? 0), c.minute ?? 0)
+    }
+
+    private func stat(_ symbol: String, _ title: String, _ value: String, action: @escaping () -> Void) -> some View {
+        Tile(selected: false, action: action) {
+            HStack(spacing: 12) {
+                IconBadge(symbol: symbol, size: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.caption).foregroundStyle(.secondary)
+                    Text(value).font(.system(.title3, design: .rounded).weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 4)
+        }
+    }
+}
+
 // MARK: - Lighting
 
 struct LightingView: View {
