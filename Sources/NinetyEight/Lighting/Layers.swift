@@ -72,6 +72,32 @@ struct LightLayer: Codable, Identifiable, Equatable {
     }
 }
 
+/// The whole per-key design: layers on top of a base colour.
+struct LayerStack: Codable, Equatable {
+    var layers: [LightLayer] = []
+    var base = RGB(0, 0, 0)
+
+    /// Flatten to the 126 per-key colours the keyboard stores.
+    func flatten(_ layout: KeyLayout = .s98) -> PerKeyColors {
+        var out = PerKeyColors(fill: base)
+        let bounds = layers.map { $0.bounds(in: layout) }
+        for key in layout.keys {
+            for (i, layer) in layers.enumerated() {
+                if let c = layer.colour(for: key, bounds: bounds[i]) { out[key.index] = c; break }
+            }
+        }
+        return out
+    }
+
+    /// Build a single "Painted" layer from an existing flat design (migration from v1).
+    static func from(_ flat: PerKeyColors) -> LayerStack {
+        var painted = [Int: RGB]()
+        for k in KeyLayout.s98.keys { painted[k.index] = flat[k.index] }
+        let layer = LightLayer(name: "My design", keys: Set(KeyLayout.s98.keys.map(\.index)), fill: .painted, painted: painted)
+        return LayerStack(layers: [layer], base: .black)
+    }
+}
+
 /// LEDs respond linearly, screen colours are gamma-encoded: convert so a colour picked on
 /// screen looks the same on the keys (checked with the Mac's camera: purple looked pink without it).
 enum LEDColor {

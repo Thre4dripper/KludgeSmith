@@ -68,6 +68,8 @@ final class AppModel {
 
 
     init() {
+        // One-time migration: the first versions stored a flat per-key design.
+        if config.layers == nil { config.layers = LayerStack.from(config.perKey) }
     }
 
 
@@ -237,6 +239,14 @@ final class AppModel {
 
     // MARK: Per-key
 
+    /// The layered design (created from the old flat design the first time).
+    var layerStack: LayerStack {
+        get { config.layers ?? LayerStack() }
+        set {
+            config.layers = newValue
+            config.perKey = newValue.flatten()
+        }
+    }
 
     func applyPerKey() async {
         let colours = LEDColor.corrected(config.perKey, enabled: config.colorCorrection)

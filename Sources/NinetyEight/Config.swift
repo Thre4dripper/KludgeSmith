@@ -6,6 +6,8 @@ import S98Kit
 struct Config: Codable, Equatable {
     var effectColors = EffectColorTable()
     var perKey = PerKeyColors(fill: RGB(120, 90, 255))
+    /// Layered per-key design; `perKey` is its flattened result.
+    var layers: LayerStack?
     /// Gamma-correct colours before sending so LEDs match the screen.
     var colorCorrection = true
     /// Registry ID is not stable across replugs; remember the USB port of the last selected keyboard.
@@ -19,6 +21,7 @@ struct Config: Codable, Equatable {
         let d = Config()
         effectColors = (try? c.decodeIfPresent(EffectColorTable.self, forKey: .effectColors)) ?? d.effectColors
         perKey = (try? c.decodeIfPresent(PerKeyColors.self, forKey: .perKey)) ?? d.perKey
+        layers = try? c.decodeIfPresent(LayerStack.self, forKey: .layers)
         colorCorrection = (try? c.decodeIfPresent(Bool.self, forKey: .colorCorrection)) ?? d.colorCorrection
         lastSelectedLocation = try? c.decodeIfPresent(Int.self, forKey: .lastSelectedLocation)
     }
