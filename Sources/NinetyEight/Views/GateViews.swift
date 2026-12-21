@@ -54,3 +54,62 @@ struct ConnectView: View {
         }
     }
 }
+
+/// Shown when the keyboard is plugged in but macOS privacy settings block it.
+struct PermissionView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 26) {
+            Spacer(minLength: 30)
+            ZStack {
+                Circle().fill(Theme.gradient.opacity(0.18)).frame(width: 150, height: 150).blur(radius: 6)
+                Circle().strokeBorder(Theme.gradient, lineWidth: 2).frame(width: 118, height: 118)
+                Image(systemName: "lock.shield.fill").font(.system(size: 50, weight: .semibold)).foregroundStyle(Theme.gradient)
+            }
+            VStack(spacing: 10) {
+                Text("Allow keyboard access").font(.system(size: 30, weight: .bold, design: .rounded))
+                Text("Your S98 is plugged in, but macOS needs your OK before NinetyEight can talk to it.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+
+            Card {
+                VStack(alignment: .leading, spacing: 14) {
+                    numbered(1, "Click **Open Privacy & Security** below.")
+                    numbered(2, "Under **Input Monitoring**, turn on **NinetyEight**.")
+                    numbered(3, "Come back here. NinetyEight notices on its own, or click **Relaunch** if macOS asks.")
+                    Label("Already switched on but this screen stays? That entry belongs to an older copy of the app. Select NinetyEight in the list, remove it with **–**, then click **Relaunch** and allow it again.",
+                          systemImage: "exclamationmark.triangle")
+                        .font(.caption).foregroundStyle(.orange)
+                    Divider().opacity(0.4)
+                    Label("Why Input Monitoring? The S98's settings channel shares a USB interface with its keys, and macOS protects that whole interface. NinetyEight only listens for the keyboard's replies and ignores everything you type.",
+                          systemImage: "info.circle")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: 620)
+
+            HStack(spacing: 12) {
+                Button { model.openPrivacySettings() } label: { Label("Open Privacy & Security", systemImage: "gearshape.fill") }
+                    .buttonStyle(.pillPrimary)
+                Button { model.relaunch() } label: { Label("Relaunch NinetyEight", systemImage: "arrow.clockwise") }
+                    .buttonStyle(PillButtonStyle(kind: model.relaunchSuggested ? .primary : .secondary))
+            }
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(model.relaunchSuggested ? "Access granted. Relaunch to finish." : "Waiting for permission…")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 30)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func numbered(_ n: Int, _ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("\(n)").font(.caption.weight(.bold)).frame(width: 22, height: 22)
+                .background(Circle().fill(Theme.gradient.opacity(0.4)))
+            Text(text).font(.callout)
+        }
+    }
+}

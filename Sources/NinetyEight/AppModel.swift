@@ -33,6 +33,10 @@ final class AppModel {
 
     var keyboards: [Keyboard] = []
     var selectedID: UInt64?
+    /// Keyboards are plugged in but macOS refuses to open them.
+    var permissionNeeded = false
+    /// Access was granted while running but macOS still refuses: a relaunch is required.
+    var relaunchSuggested = false
 
     var config: Config = ConfigStore.load() {
         didSet {
@@ -62,6 +66,7 @@ final class AppModel {
     }
 
 
+    private var permissionTimer: Timer?
     private var started = false
 
     // MARK: Lifecycle
@@ -83,6 +88,27 @@ final class AppModel {
             log.info("keyboard attached: \(kb.name, privacy: .public) \(kb.port, privacy: .public)")
             Task { await self.prepare(kb) }
         }
+
+        let blocked = !hub.blocked.isEmpty
+        if blocked && !permissionNeeded {
+            log.info("keyboard blocked by macOS privacy (Input Monitoring)")
+            S98Hub.requestAccess()
+            watchPermission()
+        }
+        permissionNeeded = blocked
+        if !blocked { relaunchSuggested = false; permissionTimer?.invalidate() }
+    }
+
+    private func watchPermission() {
+        permissionTimer?.invalidate()
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.permissionNeeded, S98Hub.accessGranted else { return }
+                self.hub.retryBlocked()
+                // Granted, yet macOS still refuses: it only applies after a relaunch.
+                if !self.hub.blocked.isEmpty { self.relaunchSuggested = true }
+            }
+        }
     }
 
     private func prepare(_ kb: Keyboard) async {
@@ -100,6 +126,20 @@ final class AppModel {
     func refresh() async {
         guard let kb = selected else { return }
         await prepare(kb)
+    }
+
+    func openPrivacySettings() {
+        S98Hub.requestAccess()
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!)
+    }
+
+    func relaunch() {
+        let path = Bundle.main.bundlePath
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "sleep 0.7; /usr/bin/open \"\(path)\""]
+        try? p.run()
+        NSApp.terminate(nil)
     }
 
     // MARK: Feedback
