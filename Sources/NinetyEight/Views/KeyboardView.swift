@@ -153,3 +153,11 @@ struct KeyboardView: View {
     }
 }
 
+/// Applies `.drawingGroup()` only when enabled (display-only keyboards).
+struct GPUComposite: ViewModifier {
+    let enabled: Bool
+    func body(content: Content) -> some View {
+        if enabled { content.drawingGroup() } else { content }
+    }
+}
+
