@@ -95,3 +95,12 @@ can be read back, so the app keeps colours and key maps locally (in
 `tools/gen_layout.py` regenerates `Sources/S98Kit/Resources/s98_layout.json` (key geometry and factory key maps)
 from the vendor's `KB.ini` and web-driver defaults on your own machine.
 
+## Credits
+
+Protocol cross-checked against the community S98 write-ups in
+[SpareKey](https://github.com/nateindahood/SpareKey), [RkS98-Studio](https://github.com/Leon2209/RkS98-Studio),
+[rk-studio](https://github.com/El-Hondo/rk-studio) and [rk-s98-screen](https://github.com/dowrow/rk-s98-screen).
+
+## License
+
+MIT
