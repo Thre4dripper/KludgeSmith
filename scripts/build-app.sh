@@ -25,6 +25,11 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
 cp Sources/S98Kit/Resources/s98_layout.json "$APP/Contents/Resources/"
 
+ICONSET="$DIST/AppIcon.iconset"
+rm -rf "$ICONSET"
+swift scripts/make-icon.swift "$ICONSET" >/dev/null
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+rm -rf "$ICONSET"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
