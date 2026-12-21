@@ -61,6 +61,47 @@ struct PerKeyEditor: View {
         }
     }
 
+    // MARK: Selection
+
+    private func tap(_ key: KeyCap, _ mods: NSEvent.ModifierFlags) {
+        if mods.contains(.command) || mods.contains(.shift) || mods.contains(.control) {
+            if selection.contains(key.index) { selection.remove(key.index) } else { selection.insert(key.index) }
+        } else {
+            selection = [key.index]
+        }
+    }
+
+    private func marqueeChanged(_ keys: Set<Int>, _ mods: NSEvent.ModifierFlags, _ ended: Bool) {
+        if marqueeBase == nil { marqueeBase = selection }
+        let base = marqueeBase ?? []
+        if mods.contains(.option) { selection = base.subtracting(keys) }
+        else if mods.contains(.command) || mods.contains(.shift) || mods.contains(.control) { selection = base.union(keys) }
+        else { selection = keys }
+        if ended { marqueeBase = nil }
+    }
+
+    private var selectionBar: some View {
+        HStack(spacing: 8) {
+            Button("All") { selection = Set(KeyLayout.s98.keys.map(\.index)) }.buttonStyle(.pill)
+            Button("None") { selection = [] }.buttonStyle(.pill).disabled(selection.isEmpty)
+            Button("Invert") { selection = Set(KeyLayout.s98.keys.map(\.index)).subtracting(selection) }.buttonStyle(.pill)
+            Menu {
+                ForEach(KeyGroups.all, id: \.0) { g in
+                    Button(g.0) { selection = g.1 }
+                    Button("Add \(g.0)") { selection.formUnion(g.1) }
+                }
+            } label: { Label("Groups", systemImage: "square.grid.3x3.square") }
+                .menuStyle(.borderlessButton).fixedSize()
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(Capsule().fill(Color.white.opacity(0.08))).overlay(Capsule().strokeBorder(Theme.stroke))
+            if let a = active {
+                Button("Select \u{201C}\(a.name)\u{201D}") { selection = a.keys }.buttonStyle(.pill)
+            }
+            Spacer()
+            Text("Drag: select box · ⌘/⇧ drag: add · ⌥ drag: remove").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
     // MARK: Brush + apply
 
     private let swatches: [Color] = [.red, .orange, .yellow, .green, .mint, .cyan, .blue, .indigo, .purple, .pink, .white,
