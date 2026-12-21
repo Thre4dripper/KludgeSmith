@@ -61,3 +61,37 @@ Developer ID and notarized, so they open without any warning:
 | `APPLE_ID` / `TEAM_ID` | your Apple ID e-mail and team ID |
 | `APP_PASSWORD` | an app-specific password from appleid.apple.com |
 
+## How it works
+
+All settings travel in HID **feature report 9** (519 bytes) on the keyboard's vendor interface:
+
+```
+[0x09, cmd, arg1, arg2, count, index, lenLo, lenHi, payload…]
+```
+
+| cmd | | payload |
+|---|---|---|
+| `0x82` | read device info / firmware | 10 bytes |
+| `0x84` / `0x04` | read / write profile (effect, brightness, speed, toggles) | 128 bytes, ends `5a a5` |
+| `0x0a` | write effect colour table (20 effects × 7 RGB) | 420 bytes |
+| `0x06` | write per-key colours (planar R, G, B × 126) | 378 bytes |
+| `0x03` | write key matrix (`arg1 = table << 2 \| layer`, 126 × u32 BE) | 504 bytes |
+| `0x0b` | clock + status: `volume, cpu, mem, yearLE, month, day, hour, min, sec, weekday` | 14 bytes |
+| `0x0d` / `0x0c` | screen upload start/finish and 512-byte RGB565 chunks | |
+| `0x11` | factory reset | 1 byte |
+
+Writes are acknowledged by input report 9 (`09 0a 06 <status>`). On firmware 2117 only `0x82` and `0x84`
+can be read back, so the app keeps colours and key maps locally (in
+`~/Library/Application Support/NinetyEight/config.json`), just like the vendor app.
+
+### Safety rules built into the app
+
+- Never touches the firmware updater or the legacy Sinowealth reports 5/6.
+- Profile changes are read-modify-write against a fresh, validated read (header echo + `5a a5` marker);
+  status packets and short reads are never treated as data.
+- Key maps start from the factory defaults; the Fn key can't be remapped, and a near-empty base layer is refused.
+- Slider changes are coalesced before writing; screen uploads are user-initiated or at most daily.
+
+`tools/gen_layout.py` regenerates `Sources/S98Kit/Resources/s98_layout.json` (key geometry and factory key maps)
+from the vendor's `KB.ini` and web-driver defaults on your own machine.
+
