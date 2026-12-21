@@ -8,6 +8,7 @@ struct AnalysisFrame {
     var punch = [Float](repeating: 0, count: Analyzer.bandCount)   // level above its floor (flashes, sparks)
     var lows: Float = 0, mids: Float = 0, highs: Float = 0          // band thirds (split at 20 % / 50 %)
     var beatRange: Float = 0, bass: Float = 0, midRange: Float = 0, highRange: Float = 0   // <100 Hz, 100–250, 250–3k, 3–10k
+    var volumeBeat = false                                          // LedFx-style "volume beat"
     var silent = true
 }
 
@@ -52,6 +53,9 @@ final class Analyzer: @unchecked Sendable {
     private var sensitivity: Float = 1
     private var smoothing: Float = 0.65
 
+    // events
+    private var lowHist: [Float] = []
+    private var lastVolumeBeatHop = -1000
 
     // latches read (and cleared) by snapshot()
     private var latchKick = false, latchSnare = false, latchHat = false, latchVolume = false, latchTempo = false
@@ -225,6 +229,15 @@ final class Analyzer: @unchecked Sendable {
             if r >= 0 { acc[r] += level[i]; cnt[r] += 1 }
         }
         for r in 0..<4 { ef(&ranges[r], cnt[r] > 0 ? acc[r] / cnt[r] : 0, rise: 0.97, decay: 0.2) }
+
+        // --- LedFx "volume beat": lows ≥ 1.5 × their 0.2 s mean, loudest band ≥ 0.5, ≥ 100 ms apart
+        let lows = (0..<n).filter { bandHz[$0] < 100 }.reduce(Float(0)) { $0 + sharedLevel[$1] }
+        let span = max(4, Int(0.2 * hopRate))
+        let lowMean = lowHist.isEmpty ? lows : lowHist.reduce(0, +) / Float(lowHist.count)
+        if lows >= 0.3, lows >= lowMean * 1.5, (sharedLevel.max() ?? 0) >= 0.5, Double(hopCount - lastVolumeBeatHop) >= 0.1 * hopRate {
+            latchVolume = true; lastVolumeBeatHop = hopCount; kickThisBeat = true
+        }
+        lowHist.append(lows); if lowHist.count > span { lowHist.removeFirst() }
 
     }
 
