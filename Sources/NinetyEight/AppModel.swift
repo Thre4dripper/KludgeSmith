@@ -55,6 +55,7 @@ final class AppModel {
     var activity: String?
     var banner: Banner?
     var screenProgress: Double?
+    var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     struct Banner: Identifiable, Equatable {
         enum Kind { case success, error, info }
@@ -326,6 +327,15 @@ final class AppModel {
             try await Task.sleep(for: .seconds(1.5))
             kb.profile = try await kb.device.profile()
         }
+    }
+
+    func setLaunchAtLogin(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            show(error)
+        }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
     // MARK: Clock
