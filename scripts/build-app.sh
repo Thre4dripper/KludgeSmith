@@ -4,6 +4,8 @@
 #   scripts/build-app.sh                 # ad-hoc signed, for your own Mac
 #   VERSION=1.2.0 scripts/build-app.sh   # set the version shown in Finder / About
 #   SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" scripts/build-app.sh
+#   NOTARIZE=1 SIGN_IDENTITY=... APPLE_ID=... TEAM_ID=... APP_PASSWORD=... scripts/build-app.sh
+#                                        # Developer ID + Apple notarization (no Gatekeeper warning)
 #
 set -euo pipefail
 
@@ -74,6 +76,15 @@ else
   fi
 fi
 codesign --verify --strict "$APP"
+
+if [[ "${NOTARIZE:-0}" == "1" ]]; then
+  echo "▸ Notarizing (this takes a few minutes)"
+  NZIP="$DIST/notarize.zip"
+  ditto -c -k --keepParent "$APP" "$NZIP"
+  xcrun notarytool submit "$NZIP" --apple-id "$APPLE_ID" --team-id "$TEAM_ID" --password "$APP_PASSWORD" --wait
+  xcrun stapler staple "$APP"
+  rm -f "$NZIP"
+fi
 
 
 echo "✓ $APP"
