@@ -172,6 +172,13 @@ final class AppModel {
             kb.error = nil
             log.info("\(kb.name, privacy: .public) firmware \(kb.info?.firmware ?? "?", privacy: .public)")
             await syncClock(kb)
+            await dailyDateCardIfNeeded()
+            if screenPreview.isEmpty, config.dateCard.lastUploadedAt != nil {
+                await refreshWeather()
+                let imgs = DailyCardRenderer.frames(config.dateCard, data: cardData())
+                rememberScreen(imgs, ms: imgs.count > 1 ? DailyCardRenderer.frameMs : 1000, title: "Daily card")
+                config.screenUploadedAt = config.dateCard.lastUploadedAt
+            }
         } catch {
             kb.error = error.localizedDescription
             show(error)
@@ -324,6 +331,7 @@ final class AppModel {
                 guard let self else { return }
                 if self.config.clockSync { await self.syncClockAll() }
                 await self.refreshProfilesQuietly()
+                await self.dailyDateCardIfNeeded()
                 self.scheduleClock()
             }
         }
@@ -405,4 +413,56 @@ final class AppModel {
 
     func cancelUpload() { screenTask?.cancel() }
 
+    // MARK: Daily card
+
+    var weather: WeatherSnapshot?
+    var weatherError: String?
+
+    func cardData(_ date: Date = Date()) -> DailyCardData {
+        let c = config.dateCard
+        let w = (weather?.placeID == c.place?.id && weather?.fahrenheit == c.fahrenheit) ? weather : nil
+        return DailyCardData(date: date, weather: w, placeName: c.place?.name, twelveHour: config.twelveHour)
+    }
+
+    /// Fetch weather for the card's city when it's missing or older than 30 minutes.
+    func refreshWeather(force: Bool = false) async {
+        guard let place = config.dateCard.place else { weather = nil; return }
+        let f = config.dateCard.fahrenheit
+        if !force, let w = weather, w.placeID == place.id, w.fahrenheit == f, Date().timeIntervalSince(w.fetchedAt) < 1800 { return }
+        do {
+            weather = try await WeatherService.forecast(for: place, fahrenheit: f)
+            weatherError = nil
+        } catch {
+            weatherError = error.localizedDescription
+        }
+    }
+
+    /// Upload the card when it's due (once a day by default, gentle on the keyboard's flash).
+    func dailyDateCardIfNeeded() async {
+        let c = config.dateCard
+        guard !readOnly, c.enabled, isConnected, !isUploading else { return }
+        let now = Date()
+        // Files from the first version only recorded the day.
+        if c.lastUploadedAt == nil, let day = c.lastUploadedDay {
+            let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+            if day == f.string(from: now) { return }
+        }
+        if let last = c.lastUploadedAt {
+            let sameDay = Calendar.current.isDate(last, inSameDayAs: now)
+            if c.refresh == .daily ? sameDay : (sameDay && now.timeIntervalSince(last) < c.refresh.interval) { return }
+        }
+        await uploadDateCard()
+    }
+
+    func uploadDateCard() async {
+        await refreshWeather()
+        let images = DailyCardRenderer.frames(config.dateCard, data: cardData())
+        let frames = images.compactMap(ScreenImage.rgb565)
+        guard !frames.isEmpty else { return }
+        let delay = frames.count > 1 ? ScreenImage.delay(forFrameMs: DailyCardRenderer.frameMs) : 0
+        uploadScreen(frames: frames, delayMs: delay, label: "Daily card", preview: images,
+                     previewMs: frames.count > 1 ? DailyCardRenderer.frameMs : 1000) { [weak self] in
+            self?.config.dateCard.lastUploadedAt = Date()
+        }
+    }
 }

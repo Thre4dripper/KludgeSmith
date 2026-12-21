@@ -22,6 +22,9 @@ struct Config: Codable, Equatable {
     var sendVolume = true
     var sendStats = false
 
+    // Daily card on the screen's picture page (key kept as "dateCard" for older files)
+    var dateCard = DailyCardConfig()
+
     /// Registry ID is not stable across replugs; remember the USB port of the last selected keyboard.
     var lastSelectedLocation: Int?
 
@@ -42,6 +45,7 @@ struct Config: Codable, Equatable {
         twelveHour = (try? c.decodeIfPresent(Bool.self, forKey: .twelveHour)) ?? d.twelveHour
         sendVolume = (try? c.decodeIfPresent(Bool.self, forKey: .sendVolume)) ?? d.sendVolume
         sendStats = (try? c.decodeIfPresent(Bool.self, forKey: .sendStats)) ?? d.sendStats
+        dateCard = (try? c.decodeIfPresent(DailyCardConfig.self, forKey: .dateCard)) ?? d.dateCard
         lastSelectedLocation = try? c.decodeIfPresent(Int.self, forKey: .lastSelectedLocation)
     }
 
