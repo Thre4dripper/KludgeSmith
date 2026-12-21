@@ -5,6 +5,8 @@ import S98Kit
 /// (this firmware refuses reads of colours and key maps), so this file is the source of truth.
 struct Config: Codable, Equatable {
     var effectColors = EffectColorTable()
+    /// Gamma-correct colours before sending so LEDs match the screen.
+    var colorCorrection = true
     /// Registry ID is not stable across replugs; remember the USB port of the last selected keyboard.
     var lastSelectedLocation: Int?
 
@@ -15,6 +17,7 @@ struct Config: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Config()
         effectColors = (try? c.decodeIfPresent(EffectColorTable.self, forKey: .effectColors)) ?? d.effectColors
+        colorCorrection = (try? c.decodeIfPresent(Bool.self, forKey: .colorCorrection)) ?? d.colorCorrection
         lastSelectedLocation = try? c.decodeIfPresent(Int.self, forKey: .lastSelectedLocation)
     }
 }
