@@ -235,6 +235,21 @@ final class AppModel {
         editLighting { $0.setColourSlot(slot, for: e) }
     }
 
+    // MARK: Per-key
+
+
+    func applyPerKey() async {
+        let colours = LEDColor.corrected(config.perKey, enabled: config.colorCorrection)
+        await perform("Writing per-key colours…", success: "Per-key colours applied") { kb in
+            try await kb.device.write(perKey: colours)
+            var fresh = try await kb.device.profile()
+            fresh.effect = .custom
+            if fresh.brightness(for: .custom) == 0 { fresh.setBrightness(5, for: .custom) }
+            try await kb.device.write(profile: fresh)
+            kb.profile = fresh
+        }
+    }
+
                 await self.refreshProfilesQuietly()
 
     /// Pick up changes made with Fn shortcuts on the keyboard itself (read-only, skipped while busy).
