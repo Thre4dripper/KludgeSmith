@@ -34,6 +34,9 @@ enum DevFlags {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if CommandLine.arguments.contains("--music-selftest") { Snapshotter.musicSelfTest(); exit(0) }
+        if let i = CommandLine.arguments.firstIndex(of: "--music-snapshots"), i + 1 < CommandLine.arguments.count {
+            Task { @MainActor in await Snapshotter.musicSnapshots(to: URL(fileURLWithPath: CommandLine.arguments[i + 1])) }
+        }
         if CommandLine.arguments.contains("--repro-hang") {
             Task { @MainActor in await Snapshotter.reproHang() }
         }
@@ -210,6 +213,45 @@ enum Snapshotter {
     }
 
     private static var windows: [NSWindow] = []
+
+    /// Render one mid-song frame of several music modes onto the keyboard drawing.
+    static func musicSnapshots(to dir: URL) async {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let sr = 48_000.0
+        func song(_ t: Double) -> Double {
+            let beat = t.truncatingRemainder(dividingBy: 0.5), bar = t.truncatingRemainder(dividingBy: 1.0)
+            var x = sin(2 * .pi * 55 * t) * exp(-beat * 12) * 0.8 + sin(2 * .pi * 110 * t) * 0.15
+            x += (sin(2 * .pi * 440 * t) + sin(2 * .pi * 554 * t) + sin(2 * .pi * 659 * t)) * 0.05
+            let hat = (t * 8).truncatingRemainder(dividingBy: 1)
+            x += (sin(2 * .pi * 9000 * t) + sin(2 * .pi * 11_500 * t)) * exp(-hat * 20) * 0.06
+            if bar > 0.5 { x += Double.random(in: -1...1) * exp(-(bar - 0.5) * 18) * 0.2 }
+            return x
+        }
+        // stereo: kick + bass only on the LEFT, hats + chord only on the RIGHT
+        func leftSig(_ t: Double) -> Double { sin(2 * .pi * 55 * t) * exp(-t.truncatingRemainder(dividingBy: 0.5) * 12) * 0.8 + sin(2 * .pi * 110 * t) * 0.15 }
+        func rightSig(_ t: Double) -> Double {
+            let hat = (t * 8).truncatingRemainder(dividingBy: 1)
+            return (sin(2 * .pi * 440 * t) + sin(2 * .pi * 659 * t)) * 0.06 + (sin(2 * .pi * 9000 * t) + sin(2 * .pi * 11_500 * t)) * exp(-hat * 20) * 0.08
+                + sin(2 * .pi * 70 * t) * exp(-(t + 0.25).truncatingRemainder(dividingBy: 0.5) * 12) * 0.5
+        }
+        for mode in [MusicSettings.Mode.energy, .scroll, .power, .rain, .stars, .waterfall, .wavelength, .bpmBar, .spectrum, .speakers] {
+            let a = Analyzer(), l = Analyzer(tempo: false), r = Analyzer(tempo: false), v = MusicVisualizer(); var t = 0.0
+            var settings = MusicSettings(); settings.mode = mode; settings.stereo = true; settings.colorShift = false
+            var last = PerKeyColors(fill: .black)
+            for _ in 0..<300 {
+                var L = [Float](), R = [Float]()
+                for _ in 0..<1600 { L.append(Float(leftSig(t))); R.append(Float(rightSig(t))); t += 1 / sr }
+                l.push(L, sampleRate: sr); r.push(R, sampleRate: sr); a.push(zip(L, R).map { ($0 + $1) / 2 }, sampleRate: sr)
+                for x in [a, l, r] { x.analyze(sensitivity: 1, smoothing: 0.65) }
+                last = v.frame(settings, MusicVisualizer.Input(a.frame, left: l.frame, right: r.frame), time: t)
+            }
+            let frame = last
+            render(KeyboardView(colour: { frame[$0.index].color }, label: { _ in "" }).padding(20).background(Color.black),
+                   size: NSSize(width: 1100, height: 420), to: dir.appendingPathComponent("music-\(mode.rawValue).png"))
+            try? await Task.sleep(for: .seconds(1.2))
+        }
+        NSApp.terminate(nil)
+    }
 
 
     /// `--music-selftest`: feed synthetic audio through the analyser + visualiser and print results.
