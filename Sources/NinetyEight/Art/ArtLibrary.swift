@@ -13,6 +13,18 @@ enum ArtLibrary {
             out.append(ArtPreset(id: id, title: title, section: section, loopMs: ms, draw: draw))
         }
 
+        // Retro
+        add("Synthwave Sunset", .retro, Gen.synthwave(sky: [0x12002a, 0x52006b, 0xff2d75], sun: [0xffe14d, 0xff2d75], grid: 0xff2bd6))
+        add("Synthwave Cyan", .retro, Gen.synthwave(sky: [0x000b2a, 0x00376b, 0x00b3ff], sun: [0xa8fff5, 0x00b3ff], grid: 0x00f0ff))
+        add("Synthwave Toxic", .retro, Gen.synthwave(sky: [0x001a0a, 0x00512a, 0x7dff3a], sun: [0xf4ff8a, 0x39ff14], grid: 0x39ff14))
+        add("Vaporwave", .retro, Gen.synthwave(sky: [0x2a0a45, 0x9b5de5, 0xf7a1c4], sun: [0xfee440, 0xf15bb5], grid: 0x00f5d4))
+        add("VHS Play", .retro, Gen.vhs("PLAY", tint: 0xffffff))
+        add("VHS Rewind", .retro, Gen.vhs("◄◄ REW", tint: 0xfff59e))
+        add("Terminal Green", .retro, ms: 4000, Gen.terminal(0x39ff6a))
+        add("Terminal Amber", .retro, ms: 4000, Gen.terminal(0xffb000))
+        add("Bouncing 98", .retro, ms: 6000, Gen.bounce("98"))
+        add("Bouncing Hi", .retro, ms: 6000, Gen.bounce("HI!"))
+
         return out
     }
 }
