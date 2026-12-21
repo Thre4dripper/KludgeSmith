@@ -73,3 +73,38 @@ public struct KeyLayout: Sendable {
     public func vendorName(_ action: UInt32) -> String? { names[action] }
 }
 
+// MARK: - Key actions
+
+/// One key-matrix entry: `type << 24 | param << 16 | code`.
+public struct KeyAction: Hashable, Codable, Sendable {
+    public var raw: UInt32
+    public init(_ raw: UInt32) { self.raw = raw }
+    public init(type: UInt8, param: UInt8 = 0, code: UInt16) {
+        raw = UInt32(type) << 24 | UInt32(param) << 16 | UInt32(code)
+    }
+    public var type: UInt8 { UInt8(raw >> 24) }
+    public var param: UInt8 { UInt8((raw >> 16) & 0xFF) }
+    public var code: UInt16 { UInt16(raw & 0xFFFF) }
+
+    public static let none = KeyAction(0)
+
+    /// Short human label.
+    public var label: String {
+        if raw == 0 { return "—" }
+        if raw == 0x0D00_0000 { return "Fn" }
+        if let entry = KeyCatalog.entry(for: raw) { return entry.label }
+        if type == 0 {
+            var parts = [String]()
+            let m = param
+            if m & 0x11 != 0 { parts.append("⌃") }
+            if m & 0x22 != 0 { parts.append("⇧") }
+            if m & 0x44 != 0 { parts.append("⌥") }
+            if m & 0x88 != 0 { parts.append("⌘") }
+            if code != 0 { parts.append(KeyCatalog.entry(for: UInt32(code))?.label ?? String(format: "0x%02X", code)) }
+            return parts.joined()
+        }
+        if let n = KeyLayout.s98.vendorName(raw) { return KeyCatalog.prettify(n) }
+        return String(format: "0x%08X", raw)
+    }
+}
+
