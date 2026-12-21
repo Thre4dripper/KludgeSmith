@@ -51,6 +51,9 @@ struct RootView: View {
             .clipped()
         }
         .frame(minWidth: 1180, minHeight: 760)
+        // The title bar is hidden and the content runs to the top edge, so give the top strip back
+        // its title-bar behaviour: drag to move, double-click to zoom.
+        .overlay(alignment: .top) { TitleBarArea().frame(height: 30) }
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
         .ignoresSafeArea()
@@ -420,6 +423,31 @@ struct ColourSlotsCard: View {
                                              set: { on in model.editLighting { $0.setColourSlot(on ? 7 : 0, for: effect) } }))
                         .toggleStyle(.switch).labelsHidden()
                 }
+            }
+        }
+    }
+}
+
+/// An invisible title-bar strip: drag moves the window; double-click does what the user chose in
+/// System Settings ▸ Desktop & Dock ▸ "Double-click a window's title bar to" (Zoom by default).
+/// The traffic-light buttons sit above it in the window's own title-bar view, so they still work.
+struct TitleBarArea: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { StripView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class StripView: NSView {
+        override var mouseDownCanMoveWindow: Bool { true }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with event: NSEvent) {
+            guard let window else { return }
+            if event.clickCount == 2 {
+                switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize" {
+                case "Minimize": window.performMiniaturize(nil)
+                case "None": break
+                default: window.performZoom(nil)          // "Maximize" / "Fill" / "Zoom"
+                }
+            } else {
+                window.performDrag(with: event)
             }
         }
     }
