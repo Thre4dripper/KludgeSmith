@@ -195,6 +195,62 @@ struct PerKeyEditor: View {
         .onTapGesture { activeID = layer.id }
     }
 
+    // MARK: Layer editor
+
+    @ViewBuilder private var layerEditor: some View {
+        if let layer = active, let i = stack.layers.firstIndex(where: { $0.id == layer.id }) {
+            Card("Edit layer", symbol: "slider.horizontal.3") {
+                TextField("Name", text: Binding(get: { layer.name }, set: { v in if v != layer.name { mutate { $0.layers[i].name = v } } }))
+                    .textFieldStyle(.roundedBorder)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
+                    ForEach(LightLayer.Fill.allCases) { f in
+                        Tile(selected: layer.fill == f, action: { mutate { $0.layers[i].fill = f } }) {
+                            VStack(spacing: 4) { Image(systemName: f.symbol); Text(f.rawValue).font(.caption) }
+                        }
+                    }
+                }
+                HStack(spacing: 14) {
+                    if layer.fill != .rainbow {
+                        colourWell(layer.fill == .glow ? "Centre" : (layer.fill == .painted ? "Default" : "Colour A"), layer.colorA) { c in mutate { $0.layers[i].colorA = c } }
+                    }
+                    if [.gradient, .glow, .confetti].contains(layer.fill) {
+                        colourWell(layer.fill == .glow ? "Edge" : "Colour B", layer.colorB) { c in mutate { $0.layers[i].colorB = c } }
+                    }
+                    if layer.fill == .confetti {
+                        Button { mutate { $0.layers[i].seed += 1 } } label: { Label("Shuffle", systemImage: "shuffle") }.buttonStyle(.pill)
+                    }
+                    Spacer()
+                }
+                if [.gradient, .rainbow].contains(layer.fill) {
+                    HStack {
+                        Image(systemName: "arrow.right")
+                        Slider(value: Binding(get: { layer.angle }, set: { v in mutate { $0.layers[i].angle = v } }), in: 0...360, step: 15)
+                        Text("\(Int(layer.angle))°").monospacedDigit().frame(width: 40)
+                    }
+                    .font(.callout)
+                }
+                Divider().opacity(0.3)
+                Text("Keys in this layer: \(layer.keys.count)").font(.callout.weight(.medium))
+                HStack(spacing: 8) {
+                    Button("Use selection") { mutate { $0.layers[i].keys = selection } }.buttonStyle(.pill).disabled(selection.isEmpty)
+                    Button("Add selection") { mutate { $0.layers[i].keys.formUnion(selection) } }.buttonStyle(.pill).disabled(selection.isEmpty)
+                    Button("Remove selection") { mutate { $0.layers[i].keys.subtract(selection) } }.buttonStyle(.pill).disabled(selection.isEmpty)
+                }
+            }
+        } else {
+            Card("Edit layer", symbol: "slider.horizontal.3") {
+                Text("Select a layer on the left, or select some keys and press New.").font(.callout).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func colourWell(_ title: String, _ c: RGB, _ set: @escaping (RGB) -> Void) -> some View {
+        HStack(spacing: 6) {
+            ColorPicker("", selection: Binding(get: { c.color }, set: { let v = RGB($0); if !v.isClose(to: c) { set(v) } }), supportsOpacity: false).labelsHidden()
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
     // MARK: Brush + apply
 
     private let swatches: [Color] = [.red, .orange, .yellow, .green, .mint, .cyan, .blue, .indigo, .purple, .pink, .white,
