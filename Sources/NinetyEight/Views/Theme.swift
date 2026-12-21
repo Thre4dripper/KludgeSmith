@@ -16,6 +16,22 @@ enum Theme {
     static let sidebar = Color(red: 0.06, green: 0.06, blue: 0.09)
 }
 
+extension RGB {
+    /// Colour pickers round-trip through other colour spaces and can come back ±1;
+    /// treat that as "unchanged" so a picker can't trigger an endless update loop.
+    func isClose(to o: RGB, tolerance: Int = 2) -> Bool {
+        abs(Int(r) - Int(o.r)) <= tolerance && abs(Int(g) - Int(o.g)) <= tolerance && abs(Int(b) - Int(o.b)) <= tolerance
+    }
+
+    var color: Color { Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255) }
+    init(_ c: Color) {
+        let ns = NSColor(c).usingColorSpace(.sRGB) ?? .white
+        self.init(UInt8(clamping: Int((ns.redComponent * 255).rounded())),
+                  UInt8(clamping: Int((ns.greenComponent * 255).rounded())),
+                  UInt8(clamping: Int((ns.blueComponent * 255).rounded())))
+    }
+}
+
 // MARK: - Backdrop
 
 struct Backdrop: View {
