@@ -24,6 +24,7 @@ public enum S98Protocol {
         case setMacros = 0x05
         case setPerKeyColors = 0x06
         case setEffectColors = 0x0A
+        case setSystemInfo = 0x0B
         case factoryReset = 0x11
 
         case getInfo = 0x82
@@ -80,6 +81,15 @@ public enum S98Protocol {
     }
 
     public static func factoryReset() -> [UInt8] { packet(.factoryReset, payload: [0]) }
+
+    /// Clock and status shown on the screen. weekday: 0 = Sunday. hour 0–23 (send 1–12 for a 12-hour look).
+    public static func systemInfo(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int,
+                                  weekday: Int, volume: Int = 0, cpu: Int = 0, memory: Int = 0) -> [UInt8] {
+        let payload: [UInt8] = [UInt8(clamping: volume), UInt8(clamping: cpu), UInt8(clamping: memory),
+                                UInt8(year & 0xFF), UInt8(year >> 8), UInt8(month), UInt8(day),
+                                UInt8(hour), UInt8(minute), UInt8(second), UInt8(weekday), 0, 0, 0]
+        return packet(.setSystemInfo, payload: payload)
+    }
 }
 
 /// Info answer (`0x82`): password/ID bytes and firmware version.

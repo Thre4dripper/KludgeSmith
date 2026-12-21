@@ -9,6 +9,12 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(hex(S98Protocol.getProfile()), "84 00 00 01 00 80 00")
     }
 
+    func testClockPacket() {
+        // 2026-10-25 21:50:43, Sunday
+        let p = S98Protocol.systemInfo(year: 2026, month: 10, day: 25, hour: 21, minute: 50, second: 43, weekday: 0)
+        XCTAssertEqual(hex(p), "0b 00 00 01 00 0e 00 00 00 00 ea 07 0a 19 15 32 2b 00 00 00 00")
+    }
+
     func testFullReportIsPadded() {
         let r = S98Protocol.report(S98Protocol.getInfo())
         XCTAssertEqual(r.count, 520)

@@ -68,6 +68,10 @@ public final class S98Device: @unchecked Sendable, Identifiable {
         try await run { try self.checkWrite(S98Protocol.setKeymatrix(m, table: table.rawValue, layer: layer.rawValue)) }
     }
 
+    public func sendSystemInfo(_ packet: [UInt8]) async throws {
+        try await run { try self.checkWrite(packet) }
+    }
+
     public func factoryReset() async throws {
         try await run { try self.checkWrite(S98Protocol.factoryReset()) }
     }
