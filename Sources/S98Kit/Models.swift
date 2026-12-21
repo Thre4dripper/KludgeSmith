@@ -146,3 +146,22 @@ public struct Profile: Equatable, Sendable {
     }
 }
 
+// MARK: - Effect colour table (420 bytes, command 0x0A)
+
+/// 20 effects × 7 RGB triples. Not readable on this firmware, so the app owns it.
+public struct EffectColorTable: Codable, Equatable, Sendable {
+    public static let effects = 20, slots = 7
+    public static let palette: [RGB] = [RGB(255, 0, 0), RGB(0, 255, 0), RGB(0, 0, 255), RGB(255, 255, 0),
+                                        RGB(255, 0, 255), RGB(0, 255, 255), RGB(255, 255, 255)]
+    public var colours: [[RGB]]
+
+    public init() { colours = Array(repeating: Self.palette, count: Self.effects) }
+
+    public subscript(effect: LightingEffect, slot: Int) -> RGB {
+        get { colours[effect.rawValue][slot] }
+        set { colours[effect.rawValue][slot] = newValue }
+    }
+
+    public var bytes: [UInt8] { colours.flatMap { $0.flatMap { [$0.r, $0.g, $0.b] } } }
+}
+

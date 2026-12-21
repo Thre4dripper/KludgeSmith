@@ -41,4 +41,12 @@ public final class S98Device: @unchecked Sendable, Identifiable {
     public func write(profile: Profile) async throws {
         try await run { try self.checkWrite(S98Protocol.setProfile(profile)) }
     }
+
+    /// Lighting change: colour table first, then the profile (the order the vendor app uses).
+    public func write(effectColors: EffectColorTable, profile: Profile) async throws {
+        try await run {
+            try self.checkWrite(S98Protocol.setEffectColors(effectColors))
+            try self.checkWrite(S98Protocol.setProfile(profile))
+        }
+    }
 }
