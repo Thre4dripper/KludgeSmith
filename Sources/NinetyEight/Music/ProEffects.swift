@@ -22,6 +22,8 @@ final class ProEffects {
     private let half = 11
 
     // state
+    private var energyBars: [[Double]] = [[0, 0, 0], [0, 0, 0]]
+    private var energyShift = 0.0
     private var rng = SystemRandomNumberGenerator()
 
 
@@ -39,6 +41,25 @@ final class ProEffects {
         var out = [Int: C3]()
 
         switch mode {
+        case .energy:
+            // three additive bars from the centre: lows, mids, highs (LedFx/scottlawsonbc "energy")
+            if f.volumeBeat { energyShift = (energyShift + 0.08).truncatingRemainder(dividingBy: 1) }
+            for side in 0..<2 {
+                let fr2 = stereo ? (side == 0 ? fl! : fr!) : f
+                let target = [Double(fr2.lows), Double(fr2.mids), Double(fr2.highs)]
+                for i in 0..<3 { efStep(&energyBars[side][i], target[i], rise: 0.6, decay: 0.35, dt: dt) }
+            }
+            for k in keys {
+                let side = k.nx < 0.5 ? 0 : 1
+                var c = C3()
+                for i in 0..<3 {
+                    let len = min(1, energyBars[side][i] * 1.9)
+                    let edge = max(0, min(1, (len - k.dc) / 0.08 + 1))
+                    if edge > 0 { c = c + pal((Double(i) * 0.5 + energyShift).truncatingRemainder(dividingBy: 1)) * edge }
+                }
+                out[k.index] = c * (0.85 + 0.15 * (k.ny))
+            }
+
         default:
             return nil
         }
