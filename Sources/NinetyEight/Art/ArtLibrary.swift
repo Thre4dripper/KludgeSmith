@@ -130,6 +130,12 @@ enum ArtLibrary {
         add("Equalizer Ice", .cyber, ms: 2000, Gen.equalizer(0.55, 0.75))
         add("Equalizer Sunset", .cyber, ms: 2000, Gen.equalizer(0.08, 0.9))
 
+        // Cute
+        add("Ginger Cat", .cute, ms: 3000, Gen.cat(fur: 0xf2994a, bg: 0x2d1b4e))
+        add("Grey Cat", .cute, ms: 3000, Gen.cat(fur: 0xb0b6c2, bg: 0x13324a))
+        add("Midnight Cat", .cute, ms: 3000, Gen.cat(fur: 0x2a2a35, bg: 0xf2c6de))
+        add("Heartbeat", .cute, ms: 2000, Gen.floatingHearts("♥"))
+
         // Typography
         let words: [(String, Double)] = [("FOCUS", 0.6), ("DEEP WORK", 0.72), ("CHILL", 0.48), ("HELLO", 0.9), ("SHIP IT", 0.08),
                                          ("CODE", 0.33), ("COFFEE", 0.07), ("ON AIR", 0.0), ("STAY HUMBLE", 0.15), ("DREAM BIG", 0.8)]

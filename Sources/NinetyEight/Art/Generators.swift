@@ -1000,4 +1000,32 @@ enum Gen {
         }
     }
 
+    // MARK: Cute
+
+    static let catRows = [
+        "..O.......O...", ".OOO.....OOO..", ".OOOOOOOOOOO..", "OOOOOOOOOOOOO.", "OOEEOOOOOEEOO.",
+        "OOEEOOOOOEEOO.", "OOOOOOPPOOOOO.", "OOOOOWWWWOOOOO", ".OOOOOOOOOOOO.", "..OOOOOOOOOO..",
+    ]
+
+    static func cat(fur: UInt32, bg: UInt32) -> Draw {
+        { ctx, t in
+            Art.vGradient(ctx, [Art.c(bg), Art.mix(Art.c(bg), Art.c(0x000000), 0.25)])
+            let blink = t > 0.42 && t < 0.5
+            var rows = catRows
+            if blink { rows[4] = rows[4].replacingOccurrences(of: "E", with: "O"); rows[5] = rows[5].replacingOccurrences(of: "EE", with: "KK") }
+            let px: CGFloat = 8
+            let origin = CGPoint(x: W / 2 - 7 * px, y: 30)
+            Art.sprite(ctx, rows, ["O": Art.c(fur), "E": Art.c(0x101010), "K": Art.c(0x101010), "P": Art.c(0xff8fa3), "W": Art.c(0xffffff)],
+                       at: origin, px: px)
+            let body = CGRect(x: origin.x + px, y: origin.y + 10 * px, width: 11 * px, height: 4 * px)
+            ctx.setFillColor(Art.c(fur)); ctx.fill(body)
+            let wag = Int(t * 8) % 2 == 0 ? -1 : 1
+            for k in 0..<4 {
+                ctx.fill(CGRect(x: body.maxX + CGFloat(k) * px, y: body.maxY - px - CGFloat(k) * px + CGFloat(wag * k) * 2, width: px, height: px))
+            }
+            if Int(t * 4) % 4 == 0 {
+                Art.text(ctx, "meow", size: 14, weight: .bold, color: Art.c(0xffffff), at: CGPoint(x: origin.x + 15 * px + 10, y: 34), maxWidth: 80)
+            }
+        }
+    }
 }
