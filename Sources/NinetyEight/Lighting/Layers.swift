@@ -2,6 +2,76 @@ import Foundation
 import SwiftUI
 import S98Kit
 
+/// One layer of the per-key design. Layers stack: index 0 is on top and wins where layers overlap.
+struct LightLayer: Codable, Identifiable, Equatable {
+    enum Fill: String, Codable, CaseIterable, Identifiable {
+        case solid = "Solid", gradient = "Gradient", rainbow = "Rainbow", glow = "Glow", confetti = "Confetti", painted = "Painted"
+        var id: String { rawValue }
+        var symbol: String {
+            switch self {
+            case .solid: "circle.fill"
+            case .gradient: "circle.lefthalf.filled"
+            case .rainbow: "rainbow"
+            case .glow: "sun.max.fill"
+            case .confetti: "sparkles"
+            case .painted: "paintbrush.pointed.fill"
+            }
+        }
+    }
+
+    var id = UUID()
+    var name: String
+    var visible = true
+    var keys: Set<Int>
+    var fill: Fill = .solid
+    var colorA = RGB(120, 90, 255)
+    var colorB = RGB(0, 220, 255)
+    /// Direction for gradient/rainbow, degrees (0 = left → right).
+    var angle: Double = 0
+    var seed = 1
+    /// Per-key colours for the Painted fill (keys without an entry use colorA).
+    var painted: [Int: RGB] = [:]
+
+    /// Colour of `key` in this layer, or nil if the layer doesn't cover it / is hidden.
+    func colour(for key: KeyCap, bounds: CGRect) -> RGB? {
+        guard visible, keys.contains(key.index) else { return nil }
+        let cx = key.x + key.w / 2, cy = key.y + key.h / 2
+        let w = max(bounds.width, 1), h = max(bounds.height, 1)
+        let nx = (cx - bounds.minX) / w, ny = (cy - bounds.minY) / h
+        let a = angle * .pi / 180
+        // projection onto the direction, normalised to 0…1 across the layer
+        let t = min(1, max(0, (nx - 0.5) * cos(a) + (ny - 0.5) * sin(a) + 0.5))
+        switch fill {
+        case .solid: return colorA
+        case .gradient: return LightLayer.mix(colorA, colorB, t)
+        case .rainbow: return RGB(Color(hue: min(0.999, t), saturation: 1, brightness: 1))
+        case .glow:
+            let d = min(1, hypot(nx - 0.5, (ny - 0.5) * 0.6) * 2)
+            return LightLayer.mix(colorA, colorB, d)
+        case .confetti:
+            var h = UInt64(key.index &* 2654435761) ^ UInt64(seed &* 40503)
+            h = (h ^ (h >> 13)) &* 0x5bd1e995
+            let f = Double(h % 1000) / 999
+            return f < 0.5 ? LightLayer.mix(colorA, colorB, f * 0.6) : RGB(Color(hue: f, saturation: 0.9, brightness: 1))
+        case .painted: return painted[key.index] ?? colorA
+        }
+    }
+
+    static func mix(_ a: RGB, _ b: RGB, _ t: Double) -> RGB {
+        func m(_ x: UInt8, _ y: UInt8) -> UInt8 { UInt8(max(0, min(255, (Double(x) + (Double(y) - Double(x)) * t).rounded()))) }
+        return RGB(m(a.r, b.r), m(a.g, b.g), m(a.b, b.b))
+    }
+
+    /// Bounding box of this layer's keys (gradients span the layer, not the whole board).
+    func bounds(in layout: KeyLayout) -> CGRect {
+        let caps = layout.keys.filter { keys.contains($0.index) }
+        guard !caps.isEmpty else { return layout.bounds }
+        let minX = caps.map(\.x).min()!, minY = caps.map(\.y).min()!
+        let maxX = caps.map { $0.x + $0.w }.max()!, maxY = caps.map { $0.y + $0.h }.max()!
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+}
+
 /// LEDs respond linearly, screen colours are gamma-encoded: convert so a colour picked on
 /// screen looks the same on the keys (checked with the Mac's camera: purple looked pink without it).
 enum LEDColor {
