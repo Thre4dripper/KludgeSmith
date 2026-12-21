@@ -24,11 +24,14 @@ final class ProEffects {
     // state
     private var energyBars: [[Double]] = [[0, 0, 0], [0, 0, 0]]
     private var energyShift = 0.0
+    private var scroll: [[C3]]                     // [side][column from centre]
+    private var scrollAcc = 0.0
     private var rng = SystemRandomNumberGenerator()
 
 
     init(keys: [Key]) {
         self.keys = keys
+        scroll = [Array(repeating: C3(), count: 11), Array(repeating: C3(), count: 11)]
     }
 
     // MARK: Entry
@@ -58,6 +61,24 @@ final class ProEffects {
                     if edge > 0 { c = c + pal((Double(i) * 0.5 + energyShift).truncatingRemainder(dividingBy: 1)) * edge }
                 }
                 out[k.index] = c * (0.85 + 0.15 * (k.ny))
+            }
+
+        case .scroll:
+            // colours born at the centre ripple outwards and fade (LedFx "scroll")
+            scrollAcc += dt * 14              // columns per second
+            let steps = Int(scrollAcc); scrollAcc -= Double(steps)
+            for side in 0..<2 {
+                let fr2 = stereo ? (side == 0 ? fl! : fr!) : f
+                let thirds = thirdMax(fr2.level)
+                let inject = pal(0) * pow(thirds[0], 2) + pal(0.5) * pow(thirds[1], 2) + pal(1) * pow(thirds[2], 2)
+                for _ in 0..<steps { scroll[side].insert(C3(), at: 0); scroll[side].removeLast() }
+                for i in 0..<half { scroll[side][i] = scroll[side][i] * pow(0.94, dt * 30) }
+                scroll[side][0] = scroll[side][0].maxed(inject * 1.4)
+            }
+            for k in keys {
+                let side = k.nx < 0.5 ? 0 : 1
+                let col = min(half - 1, Int(k.dc * Double(half)))
+                out[k.index] = scroll[side][col] * (1 - 0.18 * abs(Double(k.row) - 2.5) / 2.5)
             }
 
         default:
