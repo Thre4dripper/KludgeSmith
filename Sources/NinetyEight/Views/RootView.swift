@@ -60,6 +60,10 @@ struct RootView: View {
         // Each page gets its own ScrollView, recreated on every switch (`.id`), and no animated
         // transition inside a scroll view: animating between pages of very different heights in a
         // shared ScrollView sent SwiftUI into an endless layout loop (100% CPU hang).
+        if page.needsKeyboard && model.selected == nil {
+            ScrollView { Group { model.permissionNeeded ? AnyView(PermissionView()) : AnyView(ConnectView()) }.padding(32) }
+                .id("gate")
+        } else {
             ScrollView {
                 pageBody
                 .padding(.horizontal, 34).padding(.top, 40).padding(.bottom, 80)
@@ -67,6 +71,7 @@ struct RootView: View {
                 .frame(maxWidth: .infinity)
             }
             .id(page)
+        }
     }
 }
 
