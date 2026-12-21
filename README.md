@@ -19,3 +19,23 @@ NinetyEight talks to the keyboard directly over USB HID: no driver, no admin rig
 | **Device** | Windows-key lock, WASD/arrow swap, light-sleep timeout, factory reset |
 | **Menu bar** | Effect, brightness, 12-hour toggle and clock sync without opening the window |
 
+## Install
+
+1. Download `NinetyEight-<version>.dmg` from [Releases](../../releases) and drag the app to Applications
+   (or `~/Applications` if you are not an administrator).
+2. If the release is not notarized, macOS blocks the first launch: open **System Settings → Privacy & Security**
+   and click **Open Anyway**. Or run `xattr -dr com.apple.quarantine /Applications/NinetyEight.app`.
+3. Plug the S98 in **by USB cable** (the settings channel isn't available over Bluetooth or 2.4 GHz).
+4. If macOS asks for **Input Monitoring**, allow it. It's only needed on some setups.
+
+## Build from source
+
+Requires Xcode 16 or newer (macOS 14+).
+
+```sh
+swift test                         # protocol unit tests
+swift run NinetyEight              # run without packaging
+scripts/build-app.sh               # → dist/NinetyEight.app, .zip, .dmg (universal, ad-hoc signed)
+INSTALL=1 scripts/build-app.sh     # …and copy it to ~/Applications
+```
+
