@@ -733,4 +733,123 @@ enum Gen {
         }
     }
 
+    // MARK: Gaming & text
+
+    enum TextStyle { case neon, arcade, chrome, kinetic }
+
+    static func banner(_ text: String, style: TextStyle, hue: Double, sub: String? = nil) -> Draw {
+        { ctx, t in
+            switch style {
+            case .neon:
+                Art.vGradient(ctx, [Art.c(0x0a0614), Art.c(0x160a24)])
+                ctx.setStrokeColor(Art.hsb(hue, 0.7, 0.5, 0.25)); ctx.setLineWidth(1)
+                for x in stride(from: 0, through: W, by: 20) { ctx.move(to: CGPoint(x: x, y: 0)); ctx.addLine(to: CGPoint(x: x, y: H)) }
+                for y in stride(from: 0, through: H, by: 20) { ctx.move(to: CGPoint(x: 0, y: y)); ctx.addLine(to: CGPoint(x: W, y: y)) }
+                ctx.strokePath()
+                let flicker = (Int(t * 20) == 7 || Int(t * 20) == 9) ? 0.35 : 1.0
+                let col = Art.hsb(hue, 0.75, 1, CGFloat(flicker))
+                Art.text(ctx, text, size: 52, color: col, at: CGPoint(x: W / 2, y: H / 2 - (sub == nil ? 0 : 10)), glow: Art.hsb(hue), glowRadius: 18)
+                Art.text(ctx, text, size: 52, color: Art.c(0xffffff, CGFloat(0.55 * flicker)), at: CGPoint(x: W / 2, y: H / 2 - (sub == nil ? 0 : 10)))
+                if let sub { Art.text(ctx, sub, size: 14, weight: .bold, color: Art.hsb(hue + 0.5, 0.6, 1), at: CGPoint(x: W / 2, y: 136), glow: Art.hsb(hue + 0.5), glowRadius: 8, kern: 3) }
+            case .arcade:
+                Art.fill(ctx, Art.c(0x000000))
+                var rng = SeededRandom(3)
+                for _ in 0..<50 { Art.glowDot(ctx, CGPoint(x: rng.range(0, 320), y: rng.range(0, 172)), 0.8, Art.c(0xffffff, 0.5)) }
+                let show = Int(t * 4) % 4 != 3 || sub != nil   // blink: hidden one beat in four
+                if show {
+                    Art.text(ctx, text, size: 40, weight: .black, design: .mono, color: Art.c(0x7a0010), at: CGPoint(x: W / 2 + 3, y: H / 2 + 3 - (sub == nil ? 0 : 12)))
+                    Art.text(ctx, text, size: 40, weight: .black, design: .mono, color: Art.hsb(hue, 0.9, 1), at: CGPoint(x: W / 2, y: H / 2 - (sub == nil ? 0 : 12)))
+                }
+                if let sub, Int(t * 4) % 2 == 0 {
+                    Art.text(ctx, sub, size: 14, weight: .bold, design: .mono, color: Art.c(0xffffff), at: CGPoint(x: W / 2, y: 132), kern: 2)
+                }
+                Art.scanlines(ctx, alpha: 0.25)
+            case .chrome:
+                Art.vGradient(ctx, [Art.c(0x101018), Art.c(0x2a2a3a)])
+                let sweep = CGFloat(t) * (W + 200) - 100
+                Art.text(ctx, text, size: 50, weight: .black, color: Art.c(0xd8dce6), at: CGPoint(x: W / 2, y: H / 2), glow: Art.hsb(hue, 0.6, 1, 0.6), glowRadius: 10)
+                ctx.saveGState(); ctx.setBlendMode(.overlay)
+                let g = CGGradient(colorsSpace: Art.space, colors: [CGColor(gray: 1, alpha: 0), CGColor(gray: 1, alpha: 0.9), CGColor(gray: 1, alpha: 0)] as CFArray, locations: [0, 0.5, 1])!
+                ctx.drawLinearGradient(g, start: CGPoint(x: sweep - 40, y: 0), end: CGPoint(x: sweep + 40, y: 20), options: [])
+                ctx.restoreGState()
+                if let sub { Art.text(ctx, sub, size: 13, weight: .semibold, color: Art.c(0xffffff, 0.7), at: CGPoint(x: W / 2, y: 140), kern: 4) }
+            case .kinetic:
+                let bgA = Art.hsb(hue, 0.6, 0.25), bgB = Art.hsb(hue + 0.15, 0.6, 0.12)
+                Art.vGradient(ctx, [bgA, bgB])
+                let chars = Array(text)
+                let size: CGFloat = chars.count > 8 ? 34 : 48
+                let f = Art.font(size, .heavy, .rounded)
+                let widths = chars.map { CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: String($0), attributes: [.font: f])), nil, nil, nil) }
+                let total = widths.reduce(0, +)
+                var x = (W - CGFloat(total)) / 2
+                for (i, ch) in chars.enumerated() {
+                    let lift = CGFloat(max(0, sin((t - Double(i) * 0.06) * tau))) * 14
+                    Art.text(ctx, String(ch), size: size, color: Art.hsb(hue + Double(i) * 0.04, 0.55, 1), at: CGPoint(x: x + CGFloat(widths[i]) / 2, y: H / 2 - lift), glow: Art.hsb(hue, 0.8, 1, 0.6), glowRadius: 8, maxWidth: 200)
+                    x += CGFloat(widths[i])
+                }
+                if let sub { Art.text(ctx, sub, size: 13, weight: .semibold, color: Art.c(0xffffff, 0.75), at: CGPoint(x: W / 2, y: 140), kern: 3) }
+            }
+        }
+    }
+
+    static let heartRows = [".RR.RR.", "RRRRRRR", "RRRRRRR", ".RRRRR.", "..RRR..", "...R..."]
+
+    static func hearts() -> Draw {
+        { ctx, t in
+            Art.fill(ctx, Art.c(0x0a0a0a))
+            let full = 5 - Int(t * 6) % 6
+            Art.text(ctx, "HP", size: 18, weight: .black, design: .mono, color: Art.c(0xffffff), at: CGPoint(x: W / 2, y: 44))
+            for i in 0..<5 {
+                let on = i < full
+                let blink = full <= 1 && Int(t * 12) % 2 == 0
+                Art.sprite(ctx, heartRows, ["R": on ? (blink ? Art.c(0xffffff) : Art.c(0xff2a4a)) : Art.c(0x3a3a3a)],
+                           at: CGPoint(x: 52 + CGFloat(i) * 46, y: 72), px: 5)
+            }
+            Art.text(ctx, full == 0 ? "RESPAWNING…" : "", size: 14, weight: .bold, design: .mono, color: Art.c(0xffd23f), at: CGPoint(x: W / 2, y: 136))
+            Art.scanlines(ctx, alpha: 0.2)
+        }
+    }
+
+    static func progress(_ label: String, hue: Double) -> Draw {
+        { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x0b0b14), Art.c(0x14142a)])
+            Art.text(ctx, label, size: 22, weight: .black, color: Art.c(0xffffff), at: CGPoint(x: W / 2, y: 52), kern: 2)
+            let bar = CGRect(x: 30, y: 82, width: W - 60, height: 22)
+            ctx.addPath(CGPath(roundedRect: bar, cornerWidth: 11, cornerHeight: 11, transform: nil))
+            ctx.setFillColor(Art.c(0xffffff, 0.08)); ctx.fillPath()
+            let f = min(1, t * 1.15)
+            let fill = CGRect(x: bar.minX + 3, y: bar.minY + 3, width: (bar.width - 6) * CGFloat(f), height: bar.height - 6)
+            ctx.saveGState()
+            ctx.addPath(CGPath(roundedRect: fill, cornerWidth: 8, cornerHeight: 8, transform: nil)); ctx.clip()
+            Art.hGradient(ctx, [Art.hsb(hue), Art.hsb(hue + 0.15)])
+            ctx.setFillColor(CGColor(gray: 1, alpha: 0.18))
+            for k in stride(from: -40, to: 360, by: 16) {
+                let x = CGFloat(k) + CGFloat(t * 64).truncatingRemainder(dividingBy: 16)
+                let p = CGMutablePath(); p.move(to: CGPoint(x: x, y: bar.maxY)); p.addLine(to: CGPoint(x: x + 8, y: bar.maxY))
+                p.addLine(to: CGPoint(x: x + 22, y: bar.minY)); p.addLine(to: CGPoint(x: x + 14, y: bar.minY)); ctx.addPath(p); ctx.fillPath()
+            }
+            ctx.restoreGState()
+            Art.text(ctx, "\(Int(f * 100))%", size: 16, weight: .bold, design: .mono, color: Art.hsb(hue, 0.4, 1), at: CGPoint(x: W / 2, y: 130))
+        }
+    }
+
+    static func crosshair(_ color: UInt32) -> Draw {
+        { ctx, t in
+            Art.vGradient(ctx, [Art.c(0x0d0f12), Art.c(0x1b1f26)])
+            let c = CGPoint(x: W / 2, y: H / 2)
+            let gap = 8 + 6 * CGFloat(abs(sin(t * tau)))
+            ctx.saveGState()
+            ctx.setStrokeColor(Art.c(color)); ctx.setLineWidth(3); ctx.setShadow(offset: .zero, blur: 8, color: Art.c(color))
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                ctx.move(to: CGPoint(x: c.x + CGFloat(dx) * gap, y: c.y + CGFloat(dy) * gap))
+                ctx.addLine(to: CGPoint(x: c.x + CGFloat(dx) * (gap + 18), y: c.y + CGFloat(dy) * (gap + 18)))
+            }
+            ctx.strokePath()
+            ctx.setLineWidth(1.5); ctx.strokeEllipse(in: CGRect(x: c.x - 44, y: c.y - 44, width: 88, height: 88))
+            ctx.restoreGState()
+            Art.glowDot(ctx, c, 2.5, Art.c(color), glow: 6)
+            Art.text(ctx, "LOCKED IN", size: 12, weight: .bold, design: .mono, color: Art.c(color), at: CGPoint(x: W / 2, y: 150), kern: 3)
+        }
+    }
+
 }

@@ -13,6 +13,24 @@ enum ArtLibrary {
             out.append(ArtPreset(id: id, title: title, section: section, loopMs: ms, draw: draw))
         }
 
+        // Gaming — arcade/neon banners, HUD pieces
+        let gamingWords: [(String, String?, Gen.TextStyle, Double)] = [
+            ("GG", "WELL PLAYED", .neon, 0.55), ("VICTORY", "ROYALE", .chrome, 0.12), ("GAME OVER", "INSERT COIN", .arcade, 0.0),
+            ("PRESS START", nil, .arcade, 0.15), ("LEVEL UP", "+1 SKILL POINT", .neon, 0.33), ("AFK", "BACK IN 5", .neon, 0.08),
+            ("BRB", "GRABBING SNACKS", .neon, 0.9), ("HEADSHOT", nil, .arcade, 0.98), ("1UP", "EXTRA LIFE", .arcade, 0.3),
+            ("COMBO x10", nil, .kinetic, 0.75), ("RESPAWNING", "3…2…1", .chrome, 0.6), ("NEW HIGH SCORE", "999 999", .arcade, 0.14),
+            ("RANKED", "DO NOT DISTURB", .neon, 0.8),
+        ]
+        for (w, sub, style, hue) in gamingWords {
+            let ms: Int = style == .arcade ? 2000 : 2400
+            add(w.capitalized, .gaming, ms: ms, Gen.banner(w, style: style, hue: hue, sub: sub))
+        }
+        add("Health Hearts", .gaming, ms: 3600, Gen.hearts())
+        add("Loading", .gaming, ms: 3000, Gen.progress("LOADING", hue: 0.55))
+        add("XP Bar", .gaming, ms: 3000, Gen.progress("XP +250", hue: 0.33))
+        add("Crosshair Red", .gaming, Gen.crosshair(0xff3b3b))
+        add("Crosshair Green", .gaming, Gen.crosshair(0x39ff88))
+
         // Retro
         add("Synthwave Sunset", .retro, Gen.synthwave(sky: [0x12002a, 0x52006b, 0xff2d75], sun: [0xffe14d, 0xff2d75], grid: 0xff2bd6))
         add("Synthwave Cyan", .retro, Gen.synthwave(sky: [0x000b2a, 0x00376b, 0x00b3ff], sun: [0xa8fff5, 0x00b3ff], grid: 0x00f0ff))
@@ -100,6 +118,15 @@ enum ArtLibrary {
         add("Equalizer", .cyber, ms: 2000, Gen.equalizer(0.33, 0.0))
         add("Equalizer Ice", .cyber, ms: 2000, Gen.equalizer(0.55, 0.75))
         add("Equalizer Sunset", .cyber, ms: 2000, Gen.equalizer(0.08, 0.9))
+
+        // Typography
+        let words: [(String, Double)] = [("FOCUS", 0.6), ("DEEP WORK", 0.72), ("CHILL", 0.48), ("HELLO", 0.9), ("SHIP IT", 0.08),
+                                         ("CODE", 0.33), ("COFFEE", 0.07), ("ON AIR", 0.0), ("STAY HUMBLE", 0.15), ("DREAM BIG", 0.8)]
+        for (w, hue) in words {
+            add(w.capitalized, .typography, ms: 2400, Gen.banner(w, style: .kinetic, hue: hue))
+        }
+        add("Do Not Disturb", .typography, Gen.banner("DND", style: .neon, hue: 0.0, sub: "IN A MEETING"))
+        add("Live", .typography, ms: 1600, Gen.banner("LIVE", style: .neon, hue: 0.98, sub: "● STREAMING"))
 
         // Minimal
         add("Calm Indigo", .minimal, ms: 8000, Gen.gradientBreath(0x1e1b4b, 0x6d28d9, 0x0ea5e9))
