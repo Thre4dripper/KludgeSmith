@@ -27,4 +27,18 @@ public final class S98Device: @unchecked Sendable, Identifiable {
     public func info() async throws -> DeviceInfo {
         try await run { DeviceInfo(raw: try self.transport.read(S98Protocol.getInfo(), length: 10)) }
     }
+
+    public func profile() async throws -> Profile {
+        try await run {
+            let raw = try self.transport.read(S98Protocol.getProfile(), length: Profile.length)
+            guard let p = Profile(bytes: raw) else { throw S98Error.invalidAnswer(command: 0x84) }
+            return p
+        }
+    }
+
+    // MARK: Writes
+
+    public func write(profile: Profile) async throws {
+        try await run { try self.checkWrite(S98Protocol.setProfile(profile)) }
+    }
 }

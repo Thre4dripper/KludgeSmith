@@ -19,8 +19,10 @@ public enum S98Protocol {
     public static let maxPayload = 512
 
     public enum Command: UInt8 {
+        case setProfile = 0x04
 
         case getInfo = 0x82
+        case getProfile = 0x84
     }
 
     public static func packet(_ cmd: Command, arg1: UInt8 = 0, arg2: UInt8 = 0, count: UInt8 = 1,
@@ -58,6 +60,8 @@ public enum S98Protocol {
     // MARK: Builders
 
     public static func getInfo() -> [UInt8] { packet(.getInfo, arg1: 1, length: 10) }
+    public static func getProfile() -> [UInt8] { packet(.getProfile, length: Profile.length) }
+    public static func setProfile(_ p: Profile) -> [UInt8] { packet(.setProfile, payload: p.bytes) }
 }
 
 /// Info answer (`0x82`): password/ID bytes and firmware version.

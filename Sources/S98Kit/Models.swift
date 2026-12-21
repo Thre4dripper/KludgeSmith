@@ -83,3 +83,66 @@ public enum LightingEffect: Int, CaseIterable, Identifiable, Codable, Sendable {
     public var hasColour: Bool { Self.options[rawValue]?.color ?? false }
 }
 
+// MARK: - Profile (128 bytes, command 0x04 / 0x84)
+
+/// The keyboard's settings block. Always read-modify-write: only the fields we know are touched.
+public struct Profile: Equatable, Sendable {
+    public static let length = 128
+    public private(set) var bytes: [UInt8]
+
+    public init?(bytes: [UInt8]) {
+        guard bytes.count == Self.length, bytes[126] == 0x5A, bytes[127] == 0xA5 else { return nil }
+        self.bytes = bytes
+    }
+
+    public static let paramBase = 56
+    public static let brightnessLevels = 5          // levels 0…5 → 0, 4, 8, 12, 16, 20
+    public static let speedLevels = 4               // 0…4
+
+    public var effect: LightingEffect {
+        get { LightingEffect(rawValue: Int(bytes[10])) ?? .off }
+        set {
+            bytes[10] = UInt8(newValue.rawValue)
+            bytes[9] = newValue == .custom ? 1 : 0
+            bytes[5] = 0  // per-effect parameters
+        }
+    }
+
+    private func slot(_ e: LightingEffect) -> Int { Self.paramBase + 2 * e.rawValue }
+
+    /// Brightness level 0…5 of an effect.
+    public func brightness(for e: LightingEffect) -> Int { min(5, Int(bytes[slot(e)]) / 4) }
+    public mutating func setBrightness(_ level: Int, for e: LightingEffect) {
+        bytes[slot(e)] = UInt8(max(0, min(5, level)) * 4)
+    }
+
+    /// Speed 0…4 of an effect.
+    public func speed(for e: LightingEffect) -> Int { min(4, Int(bytes[slot(e) + 1] >> 4)) }
+    public mutating func setSpeed(_ s: Int, for e: LightingEffect) {
+        let s = UInt8(max(0, min(4, s)))
+        bytes[slot(e) + 1] = (s << 4) | (bytes[slot(e) + 1] & 0x0F)
+    }
+
+    /// Colour slot 0…6 of the effect's colour table, or 7 = multicolour.
+    public func colourSlot(for e: LightingEffect) -> Int { min(7, Int(bytes[slot(e) + 1] & 0x0F)) }
+    public mutating func setColourSlot(_ c: Int, for e: LightingEffect) {
+        bytes[slot(e) + 1] = (bytes[slot(e) + 1] & 0xF0) | UInt8(max(0, min(7, c)))
+    }
+
+    public var winKeyLock: Bool {
+        get { bytes[15] != 0 }
+        set { bytes[15] = newValue ? 1 : 0 }
+    }
+
+    public var wasdArrowSwap: Bool {
+        get { bytes[17] != 0 }
+        set { bytes[17] = newValue ? 1 : 0 }
+    }
+
+    /// Sleep timeout in minutes (stored in 30 s steps; 0 = never).
+    public var sleepMinutes: Double {
+        get { Double(bytes[24]) / 2 }
+        set { bytes[24] = UInt8(clamping: Int((newValue * 2).rounded())) }
+    }
+}
+

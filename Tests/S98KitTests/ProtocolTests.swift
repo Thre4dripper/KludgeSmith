@@ -4,6 +4,11 @@ import XCTest
 final class ProtocolTests: XCTestCase {
     func hex(_ b: [UInt8]) -> String { b.map { String(format: "%02x", $0) }.joined(separator: " ") }
 
+    func testReadRequests() {
+        XCTAssertEqual(hex(S98Protocol.getInfo()), "82 01 00 01 00 0a 00")
+        XCTAssertEqual(hex(S98Protocol.getProfile()), "84 00 00 01 00 80 00")
+    }
+
     func testFullReportIsPadded() {
         let r = S98Protocol.report(S98Protocol.getInfo())
         XCTAssertEqual(r.count, 520)
@@ -11,10 +16,40 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(r[1], 0x82)
     }
 
+    func testAnswerValidationRejectsStatusPackets() {
+        let req = S98Protocol.getProfile()
+        // What this firmware returns for unsupported reads: a status packet.
+        let status: [UInt8] = [9, 0x0a, 0x06, 0x00, 0x02, 0, 0, 0] + [UInt8](repeating: 0x55, count: 93)
+        XCTAssertNil(S98Protocol.answerPayload(status, request: req, length: 128))
+        // A bare header is not data either.
+        XCTAssertNil(S98Protocol.answerPayload([9] + req, request: req, length: 128))
+        let good = [9] + req + [UInt8](repeating: 1, count: 128)
+        XCTAssertEqual(S98Protocol.answerPayload(good, request: req, length: 128)?.count, 128)
+    }
+
     func testAck() {
         XCTAssertEqual(S98Protocol.ackStatus([9, 0x0a, 0x06, 0x01, 0x01, 0, 0, 0]), 1)
         XCTAssertEqual(S98Protocol.ackStatus([9, 0x0a, 0x06, 0x00, 0x02, 0, 0, 0]), 0)
         XCTAssertNil(S98Protocol.ackStatus([3, 0xe9, 0]))
+    }
+
+    func testProfileAccessors() {
+        var bytes = [UInt8](repeating: 0, count: 128)
+        bytes[126] = 0x5A; bytes[127] = 0xA5
+        var p = Profile(bytes: bytes)!
+        p.effect = .breathing
+        p.setBrightness(5, for: .breathing)
+        p.setSpeed(3, for: .breathing)
+        p.setColourSlot(7, for: .breathing)
+        XCTAssertEqual(p.bytes[10], 2)
+        XCTAssertEqual(p.bytes[56 + 4], 20)
+        XCTAssertEqual(p.bytes[57 + 4], 0x37)
+        XCTAssertEqual(p.brightness(for: .breathing), 5)
+        XCTAssertEqual(p.speed(for: .breathing), 3)
+        XCTAssertEqual(p.colourSlot(for: .breathing), 7)
+        p.effect = .custom
+        XCTAssertEqual(p.bytes[9], 1)
+        XCTAssertNil(Profile(bytes: [UInt8](repeating: 0, count: 128)), "profile without 5a a5 marker must be rejected")
     }
 
 }
