@@ -60,6 +60,7 @@ final class AppModel {
     var isConnected: Bool { selected != nil }
     var profile: Profile? { selected?.profile }
     var info: DeviceInfo? { selected?.info }
+    var selectedVerified: Bool { selected?.model.verified ?? false }
 
 
     init() {

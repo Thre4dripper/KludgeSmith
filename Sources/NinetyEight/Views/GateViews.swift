@@ -113,3 +113,21 @@ struct PermissionView: View {
         }
     }
 }
+
+/// For layout-specific pages on regional S98 variants.
+struct UnsupportedView: View {
+    let feature: String
+    let model: S98Model
+    var body: some View {
+        Card {
+            HStack(spacing: 14) {
+                IconBadge(symbol: "globe", size: 40, gradient: Theme.warm)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(feature) isn't available for the \(model.name) yet").font(.headline)
+                    Text("This board has a regional layout NinetyEight hasn't been verified on. Lighting, the screen and the clock still work.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
