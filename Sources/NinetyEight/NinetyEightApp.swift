@@ -33,6 +33,9 @@ enum DevFlags {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if CommandLine.arguments.contains("--repro-hang") {
+            Task { @MainActor in await Snapshotter.reproHang() }
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
             Task { @MainActor in await Snapshotter.run(to: URL(fileURLWithPath: CommandLine.arguments[i + 1])) }
         }
@@ -207,6 +210,47 @@ enum Snapshotter {
 
     private static var windows: [NSWindow] = []
 
+
+    /// Per-Key page, scrolled to the bottom, then switch pages repeatedly; report the longest
+    /// main-thread stall. A hang shows up as the process never printing a result.
+    static func reproHang() async {
+        let model = AppModel()
+        model.readOnly = true
+        model.start()
+        try? await Task.sleep(for: .seconds(3))
+        let host = NSHostingView(rootView: RootView(initialPage: .perKey).environment(model))
+        let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 1180, height: 780),
+                              styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.title = "NinetyEight hang test"
+        window.contentView = host
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        try? await Task.sleep(for: .seconds(1.5))
+        NotificationCenter.default.post(name: .init("NinetyEight.debugSelect"), object: Set([14, 9, 15, 21, 20, 26, 27, 33, 32, 38, 39, 44]))
+        var worst = 0.0
+        for (i, target) in ["Overview", "Per-Key RGB", "Screen", "Overview", "Per-Key RGB", "Lighting"].enumerated() {
+            try? await Task.sleep(for: .seconds(1.2))
+            func scrollViews(_ v: NSView) -> [NSScrollView] { (v as? NSScrollView).map { [$0] } ?? [] + v.subviews.flatMap(scrollViews) }
+            for sv in scrollViews(host) {
+                guard let doc = sv.documentView else { continue }
+                let before = sv.documentVisibleRect.origin.y
+                let target = doc.isFlipped ? max(0, doc.bounds.height - sv.contentSize.height) : 0
+                sv.contentView.scroll(to: NSPoint(x: 0, y: target))
+                sv.reflectScrolledClipView(sv.contentView)
+                print("  scroll \(Int(doc.bounds.height))pt doc: y \(Int(before)) → \(Int(sv.documentVisibleRect.origin.y)) flipped=\(doc.isFlipped)"); fflush(stdout)
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+            NotificationCenter.default.post(name: .init("NinetyEight.debugPage"), object: target)
+            var last = Date()
+            for _ in 0..<15 {
+                try? await Task.sleep(for: .milliseconds(100))
+                let now = Date(); worst = max(worst, now.timeIntervalSince(last)); last = now
+            }
+            print("switch \(i + 1) → \(target): worst gap so far \(String(format: "%.2f", worst)) s"); fflush(stdout)
+        }
+        print("RESULT worst main-thread gap \(String(format: "%.2f", worst)) s"); fflush(stdout)
+        NSApp.terminate(nil)
+    }
 
     private static func render<V: View>(_ view: V, size: NSSize, to url: URL) {
         let host = NSHostingView(rootView: view)
