@@ -4,14 +4,16 @@ import S98Kit
 
 struct ScreenView: View {
     @Environment(AppModel.self) private var model
-    enum Tab: String, CaseIterable { case library = "Library", custom = "Your Image", card = "Daily Card" }
-    @State private var tab: Tab = .library
+    @State private var tab: ScreenMode = .library
+    @State private var opened = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             PageHeader(title: "Screen", subtitle: "Animations, your own pictures and GIFs, or a live daily card on the 320 × 172 screen.") {
-                PillPicker(options: Tab.allCases, selection: $tab) { $0.rawValue }
+                // ● marks the mode the keyboard is using now.
+                PillPicker(options: ScreenMode.allCases, selection: $tab) { $0 == model.screenMode ? "● \($0.rawValue)" : $0.rawValue }
             }
+            ModeStrip(tab: tab)
             if let p = model.screenProgress { UploadBanner(progress: p) }
             switch tab {
             case .library: LibraryView()
@@ -23,6 +25,51 @@ struct ScreenView: View {
                       systemImage: "info.circle")
                     .font(.caption).foregroundStyle(.secondary)
             }
+        }
+        .onAppear { if !opened { opened = true; tab = model.screenMode } }
+    }
+}
+
+/// What the keyboard shows now, and how this tab relates to it.
+struct ModeStrip: View {
+    @Environment(AppModel.self) private var model
+    let tab: ScreenMode
+
+    var body: some View {
+        let active = model.screenMode
+        HStack(spacing: 12) {
+            IconBadge(symbol: active.symbol, size: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                (Text("On the keyboard: ").foregroundStyle(.secondary) + Text(active.rawValue).bold()
+                 + Text(model.config.screenTitle.map { " · \($0)" } ?? ""))
+                    .font(.callout).lineLimit(1)
+                Text(detail(active)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            if tab == active {
+                Chip(text: "Active mode", symbol: "checkmark.circle.fill", tint: .green)
+            } else {
+                Chip(text: hint, symbol: "info.circle")
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.stroke))
+    }
+
+    private var hint: String {
+        switch tab {
+        case .library: "Upload an animation to switch to Library"
+        case .custom: "Upload your image to switch to it"
+        case .card: "Upload the card to switch to Daily Card"
+        }
+    }
+
+    private func detail(_ mode: ScreenMode) -> String {
+        switch mode {
+        case .library, .custom: return "Stays until you choose something else."
+        case .card:
+            return model.config.dateCard.enabled ? "Refreshed \(model.config.dateCard.refresh.rawValue.lowercased())." : "Not refreshed automatically."
         }
     }
 }

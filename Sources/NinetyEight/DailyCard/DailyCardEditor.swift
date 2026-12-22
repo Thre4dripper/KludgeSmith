@@ -24,7 +24,9 @@ struct DailyCardEditor: View {
                             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.stroke))
                     }
                     HStack(spacing: 10) {
-                        Button { Task { await model.uploadDateCard() } } label: { Label("Upload now", systemImage: "arrow.up.circle.fill") }
+                        Button { Task { await model.uploadDateCard() } } label: {
+                            Label(model.screenMode == .card ? "Upload now" : "Use the daily card", systemImage: "arrow.up.circle.fill")
+                        }
                             .buttonStyle(.pillPrimary).disabled(model.isUploading)
                         Button { exportPNG() } label: { Label("Export PNG…", systemImage: "square.and.arrow.up") }.buttonStyle(.pill)
                         Spacer()
