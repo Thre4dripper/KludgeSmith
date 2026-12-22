@@ -41,6 +41,8 @@ export default defineConfig({
           items: [
             'docs/privacy',
             { label: 'Changelog', link: '/docs/changelog/' },
+            { label: 'Contributing', link: `${REPO}/blob/main/CONTRIBUTING.md` },
+            { label: 'Releases', link: `${REPO}/releases` },
           ],
         },
       ],
