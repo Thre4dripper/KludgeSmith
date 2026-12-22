@@ -1,0 +1,28 @@
+---
+// Text beside a screenshot. The image is resized into responsive WebP at build time.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  kicker: string;
+  title: string;
+  image: ImageMetadata;
+  alt: string;
+  flip?: boolean;
+  /** Crop a tall screenshot to its top part. */
+  tall?: boolean;
+  titleId?: string;
+}
+const { kicker, title, image, alt, flip = false, tall = false, titleId } = Astro.props;
+---
+
+<div class:list={['showcase', { flip }]}>
+  <div class="copy reveal">
+    <span class="kicker">{kicker}</span>
+    <h3 id={titleId}>{title}</h3>
+    <slot />
+  </div>
+  <div class:list={['shot', 'reveal', { tall }]}>
+    <Image src={image} alt={alt} widths={[640, 960, 1280, image.width]} sizes="(min-width: 1180px) 650px, (min-width: 960px) 56vw, 100vw" />
+  </div>
+</div>
