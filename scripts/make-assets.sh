@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Regenerates the website and README images from the app itself:
-# screenshots (snapshot --demo, read-only, no personal settings), screen-animation GIFs, icons,
+# screenshots (snapshot --demo, read-only, no personal settings), screen-animation GIFs, the Music Sync
+# animation (--music-gif, a test track through the real engine), icons,
 # the README banner and the social-preview image. Images the site optimises go to site/src/assets/, files that
 # need fixed URLs (icons, social preview) to site/public/.
 #
@@ -30,6 +31,10 @@ for pair in Overview:overview Lighting:lighting Per-Key_RGB:per-key Screen:scree
   sips -Z "$width" -s format jpeg -s formatOptions 80 "$src" --out "$dst.jpg" >/dev/null
 done
 cp "$TMP/shots/gifs/"*.gif "$ASSETS/gifs/"
+
+echo "▸ Music Sync animation"
+mkdir -p "$ASSETS/music"
+.build/debug/KludgeSmith --music-gif "$ASSETS/music/music-sync.gif" >/dev/null 2>&1
 
 echo "▸ Icons"
 swift scripts/make-icon.swift "$TMP/AppIcon.iconset" "$TMP/icon-1024.png" >/dev/null
