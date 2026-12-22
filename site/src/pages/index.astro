@@ -26,6 +26,7 @@ import lighting from '../assets/screens/lighting.jpg';
 import screen from '../assets/screens/screen.jpg';
 import dailyCard from '../assets/screens/daily-card.jpg';
 import musicSync from '../assets/screens/music-sync.jpg';
+import musicDemo from '../assets/music/music-sync.gif';
 import menuBar from '../assets/screens/menu-bar.jpg';
 
 // Screen animations, shown as-is (animated GIFs are copied, not re-encoded).
@@ -255,16 +256,30 @@ const jsonLd = {
   <!-- Music Sync -->
   <section id="music" aria-labelledby="music-title">
     <div class="wrap">
+      <SectionHead kicker="Music Sync" title="Your keyboard, now a light show" id="music-title">
+        KludgeSmith listens to what your Mac is playing and lights all 98 keys in time with it, about 30 times a second.
+      </SectionHead>
+      <figure class="music-demo reveal">
+        <img
+          src={musicDemo.src}
+          width={musicDemo.width}
+          height={musicDemo.height}
+          loading="lazy"
+          decoding="async"
+          alt="Music Sync lighting the RK S98's keys in time with a song: Auto Show, Rain, Energy and Ripple"
+        />
+        <figcaption>Auto Show, Rain, Energy and Ripple at a song's drop, from Music Sync's own engine.</figcaption>
+      </figure>
+
       <Showcase
-        kicker="Music Sync"
-        title="Your keyboard, now a light show"
-        titleId="music-title"
+        kicker="Tuned like a lighting rig"
+        title="It hears the beat, not just the volume"
         image={musicSync}
         alt="Music Sync page with sources, stereo speakers on the keyboard and a spectrum meter"
       >
         <p>
-          KludgeSmith listens to what your Mac is playing and lights all 98 keys in time with it, about 30 times a
-          second. It finds kicks, snares and hi-hats, follows the tempo and knows when the drop hits.
+          It finds kicks, snares and hi-hats, follows the tempo and knows when the build-up ends and the drop hits, so
+          the lighting changes with the song.
         </p>
         <Ticks
           items={[
