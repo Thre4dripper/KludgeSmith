@@ -25,3 +25,13 @@ updates:
       swift-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+
+  - package-ecosystem: "npm"
+    directory: "/site"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build(site)"
+    groups:
+      astro:
+        patterns: ["astro", "@astrojs/*"]
