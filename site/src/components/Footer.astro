@@ -3,9 +3,11 @@ import { LINKS } from '../data/site';
 
 const year = new Date().getFullYear();
 const links = [
+  { href: '/docs/', label: 'Docs' },
   { href: LINKS.source, label: 'GitHub' },
   { href: LINKS.allReleases, label: 'Releases' },
-  { href: `${LINKS.source}/blob/main/CHANGELOG.md`, label: 'Changelog' },
+  { href: '/docs/changelog/', label: 'Changelog' },
+  { href: '/docs/privacy/', label: 'Privacy' },
   { href: LINKS.security, label: 'Security' },
 ];
 ---
