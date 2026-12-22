@@ -34,6 +34,12 @@ export default defineConfig({
         },
         { label: 'Keyboards', items: ['docs/keyboards', 'docs/wireless', 'docs/safety'] },
         { label: 'Help', items: ['docs/faq', 'docs/troubleshooting'] },
+        {
+          label: 'Project',
+          items: [
+            'docs/privacy',
+          ],
+        },
       ],
     }),
   ],
