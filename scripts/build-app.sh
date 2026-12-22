@@ -20,6 +20,11 @@ VERSION="${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' 
 VERSION="${VERSION:-0.1.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 SHORT_VERSION="${VERSION%%-*}"   # Finder and Sparkle want plain numbers: 0.2.0-rc.1 → 0.2.0
+# In-app updates (Sparkle): the feed is appcast.xml on the latest GitHub release. Builds without the
+# public key (scripts/sparkle-public-key.txt or SPARKLE_PUBLIC_KEY) simply don't offer updates.
+REPO="${GITHUB_REPOSITORY:-Thre4dripper/KludgeSmith}"
+FEED_URL="${SPARKLE_FEED_URL:-https://github.com/$REPO/releases/latest/download/appcast.xml}"
+PUBLIC_KEY="${SPARKLE_PUBLIC_KEY:-$(cat scripts/sparkle-public-key.txt 2>/dev/null || true)}"
 DIST="dist"
 APP="$DIST/$APP_NAME.app"
 
@@ -63,6 +68,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSAudioCaptureUsageDescription</key><string>Music Sync listens to what your Mac is playing to light the keyboard in time with it. Audio never leaves your Mac.</string>
   <key>NSMicrophoneUsageDescription</key><string>Music Sync can use the microphone to light the keyboard in time with music around you. Audio never leaves your Mac.</string>
   <key>NSHumanReadableCopyright</key><string>Unofficial app for Royal Kludge keyboards. Not affiliated with RK.</string>
+  <key>SUFeedURL</key><string>$FEED_URL</string>
+  <key>SUPublicEDKey</key><string>$PUBLIC_KEY</string>
 </dict>
 </plist>
 PLIST
