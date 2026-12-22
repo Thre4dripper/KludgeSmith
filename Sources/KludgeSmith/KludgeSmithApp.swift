@@ -36,7 +36,7 @@ struct KludgeSmithApp: App {
 
 /// Dev/test runs (snapshots, self-tests) must never touch a real keyboard from the app's own model.
 enum DevFlags {
-    static let active = CommandLine.arguments.contains { ["--snapshot", "--music-snapshots", "--music-selftest", "--music-protest", "--repro-hang"].contains($0) }
+    static let active = CommandLine.arguments.contains { ["--snapshot", "--music-snapshots", "--music-gif", "--music-selftest", "--music-protest", "--repro-hang"].contains($0) }
     /// `--no-keyboard`: run the app (UI, updates) without looking for keyboards, e.g. to test updates.
     static let noKeyboard = CommandLine.arguments.contains("--no-keyboard")
 }
@@ -45,6 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if CommandLine.arguments.contains("--music-selftest") { Snapshotter.musicSelfTest(); exit(0) }
         if CommandLine.arguments.contains("--music-protest") { Snapshotter.musicProTest(); exit(0) }
+        if let i = CommandLine.arguments.firstIndex(of: "--music-gif"), i + 1 < CommandLine.arguments.count {
+            Snapshotter.musicGIF(to: URL(fileURLWithPath: CommandLine.arguments[i + 1])); exit(0)
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--music-snapshots"), i + 1 < CommandLine.arguments.count {
             Task { @MainActor in await Snapshotter.musicSnapshots(to: URL(fileURLWithPath: CommandLine.arguments[i + 1])) }
         }
@@ -316,6 +319,37 @@ enum Snapshotter {
         NSApp.terminate(nil)
     }
 
+    /// `--music-gif <out.gif>`: a short loop of Music Sync for the README and website. The synthetic arrangement
+    /// plays through the real analyser and visualiser; recording starts at the drop and steps through four of the
+    /// modes that light the most of the board on it.
+    @MainActor static func musicGIF(to url: URL) {
+        let sr = 48_000.0, fps = 30
+        let a = Analyzer(), v = MusicVisualizer()
+        var settings = MusicSettings(); settings.stereo = false; settings.mode = .spectrum   // the app's defaults
+        var t = 0.0
+        func step() -> PerKeyColors {
+            let block = (0..<Int(sr) / fps).map { _ -> Float in defer { t += 1 / sr }; return Float(arrangement(t)) }
+            a.push(block, sampleRate: sr)
+            a.analyze(sensitivity: 1, smoothing: 0.65)
+            return v.frame(settings, MusicVisualizer.Input(a.frame), time: t)
+        }
+        while t < 40 { _ = step() }   // groove, breakdown and build-up: tempo and sections settle
+        let modes: [MusicSettings.Mode] = [.autoShow, .rain, .energy, .ripple]
+        var frames: [CGImage] = []
+        for mode in modes {
+            settings.mode = mode
+            for i in 0..<(fps * 2) {   // 2 s each, every third frame kept (10 fps)
+                let colours = step()
+                guard i % 3 == 0 else { continue }
+                let renderer = ImageRenderer(content: MusicGIFFrame(colours: colours, mode: mode.rawValue))
+                renderer.scale = 0.8   // 704 × 304: small enough for a README
+                if let img = renderer.cgImage { frames.append(img) }
+            }
+        }
+        let ok = ArtRenderer.exportGIF(frames, msPerFrame: 100, to: url)
+        print(ok ? "wrote \(frames.count) frames to \(url.path)" : "failed to write \(url.path)")
+    }
+
     /// Synthetic 120 BPM track: groove (0–16 s) → breakdown (16–32 s) → build-up (32–40 s) → drop (40–60 s).
     static func arrangement(_ t: Double) -> Double {
         let beatLen = 0.5
@@ -569,5 +603,30 @@ private struct MenuWindowFitter: NSViewRepresentable {
             target.origin.y = frame.maxY - target.height
             window.setFrame(target, display: true, animate: false)
         }
+    }
+}
+
+/// One frame of the Music Sync GIF: the keyboard drawing with the mode's name.
+private struct MusicGIFFrame: View {
+    let colours: PerKeyColors
+    let mode: String
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            Color(red: 0.03, green: 0.024, blue: 0.05)
+            KeyboardView(colour: { colours[$0.index].color }, label: { _ in "" })
+                .padding(.horizontal, 22).padding(.top, 20).padding(.bottom, 56)
+            HStack(spacing: 7) {
+                Image(systemName: "waveform")
+                Text(mode)
+            }
+            .font(.system(size: 15, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Capsule().fill(Color.white.opacity(0.1)))
+            .padding(.leading, 22).padding(.bottom, 14)
+        }
+        .frame(width: 880, height: 380)
+        .environment(\.colorScheme, .dark)
     }
 }
