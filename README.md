@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="site/assets/icon-512.png" width="128" height="128" alt="KludgeSmith icon: a glowing anvil on a keycap">
+<img src="site/public/icon-512.png" width="128" height="128" alt="KludgeSmith icon: a glowing anvil on a keycap">
 
 # KludgeSmith
 

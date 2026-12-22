@@ -1,4 +1,4 @@
-/* KludgeSmith website. No frameworks, no web fonts, no trackers. */
+/* KludgeSmith landing pages (home, 404). System fonts, no trackers. */
 :root {
   --bg: #07060d;
   --bg-2: #0d0b18;
@@ -217,6 +217,8 @@ section { padding: 110px 0 0; }
 .badge.part { background: rgba(255,184,56,0.13); color: #ffd28a; border: 1px solid rgba(255,184,56,0.4); }
 .badge.soon { background: rgba(140,107,255,0.15); color: #c9b8ff; border: 1px solid rgba(140,107,255,0.4); }
 .note { color: var(--muted); font-size: 15px; margin-top: 16px; text-align: center; }
+.table-scroll { overflow-x: auto; }
+.hero-icon { margin: 0 auto 20px; }
 
 /* Steps */
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: step; }
