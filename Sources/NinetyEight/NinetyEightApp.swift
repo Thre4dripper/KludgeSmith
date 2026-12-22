@@ -209,7 +209,12 @@ enum Snapshotter {
         render(ZStack(alignment: .top) { Backdrop(); DailyCardEditor().padding(30) }.environment(model),
                size: NSSize(width: 1500, height: 1400), to: dir.appendingPathComponent("DailyCard.png"))
         try? await Task.sleep(for: .seconds(1.2))
+        render(ZStack(alignment: .top) { Backdrop(); VStack(spacing: 18) { ModeStrip(tab: .rotation); RotationView() }.padding(30) }
+                .frame(width: 1500, height: 1200, alignment: .top).clipped()
+                .environment(model), size: NSSize(width: 1500, height: 1200), to: dir.appendingPathComponent("Rotation.png"))
+        try? await Task.sleep(for: .seconds(1.2))
         contactSheet(.stoic, to: dir.appendingPathComponent("Stoic.png"))
+        contactSheet(.roast, to: dir.appendingPathComponent("Roast.png"))
         NSApp.terminate(nil)
     }
 
