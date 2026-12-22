@@ -29,7 +29,7 @@ export default defineConfig({
         { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
       ],
       sidebar: [
-        { label: 'Start here', items: ['docs/install', 'docs/permissions'] },
+        { label: 'Start here', items: ['docs', 'docs/install', 'docs/permissions'] },
         {
           label: 'Guides',
           items: ['docs/lighting', 'docs/per-key-rgb', 'docs/key-mapping', 'docs/screen', 'docs/music-sync', 'docs/clock-and-menu-bar'],
