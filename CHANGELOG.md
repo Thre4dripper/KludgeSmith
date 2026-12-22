@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `scripts/make-assets.sh` regenerates the README and website images from the app itself, using `--demo`
   snapshots that show no personal settings.
 - `--no-keyboard` runs the app without looking for keyboards (UI work, update testing).
+- `scripts/setup-signing.sh` walks the maintainer through the Developer ID certificate, the notarization key and
+  the update-signing key, and stores them as GitHub secrets.
 - `--music-gif <file>` records a short Music Sync animation from a test track through the real engine, for the
   README and website.
 - Community files: code of conduct, contributing guide, security policy, support, issue forms and a PR template.

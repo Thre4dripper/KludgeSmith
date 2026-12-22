@@ -205,7 +205,9 @@ Common types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, 
 
 ## 🚀 Releases
 
-Releases are made by the maintainer:
+Releases are made by the maintainer. Signing is set up once with `scripts/setup-signing.sh`, which walks through
+the Developer ID certificate, the notarization key and the update-signing key and stores them as repository
+secrets.
 
 1. Update `CHANGELOG.md`: move *Unreleased* into a new version section.
 2. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`. A suffix such as `v0.2.0-rc.1` makes a

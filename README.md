@@ -166,6 +166,9 @@ git tag v0.2.0 && git push origin v0.2.0        # v0.2.0-rc.1 becomes a pre-rele
 The workflow runs the tests, builds the universal app and creates a **draft** GitHub Release with the `.dmg`,
 `.zip` and the signed update feed (`appcast.xml`). Check it, then press **Publish**.
 
+Signing needs the repository secrets below. `scripts/setup-signing.sh` walks you through creating the Developer ID
+certificate, the notarization key and the update-signing key, and sets the secrets for you.
+
 | Secret | Value |
 |---|---|
 | `MACOS_CERT_P12` | base64 of your *Developer ID Application* certificate, exported as .p12 |
