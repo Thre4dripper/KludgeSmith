@@ -7,6 +7,8 @@
 #   INSTALL=1 scripts/build-app.sh       # also copy the app into ~/Applications
 #   NOTARIZE=1 SIGN_IDENTITY=... APPLE_ID=... TEAM_ID=... APP_PASSWORD=... scripts/build-app.sh
 #                                        # Developer ID + Apple notarization (no Gatekeeper warning)
+#   NOTARIZE=1 SIGN_IDENTITY=... NOTARY_KEY=AuthKey.p8 NOTARY_KEY_ID=... NOTARY_ISSUER=... scripts/build-app.sh
+#                                        # same, with an App Store Connect API key instead of an Apple ID
 #
 # Output: dist/KludgeSmith.app, dist/KludgeSmith-<version>.zip, dist/KludgeSmith-<version>.dmg
 set -euo pipefail
@@ -81,11 +83,19 @@ else
 fi
 codesign --verify --strict "$APP"
 
+notarize() {   # $1 = file to submit (.zip or .dmg)
+  if [[ -n "${NOTARY_KEY:-}" ]]; then
+    xcrun notarytool submit "$1" --key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER" --wait
+  else
+    xcrun notarytool submit "$1" --apple-id "$APPLE_ID" --team-id "$TEAM_ID" --password "$APP_PASSWORD" --wait
+  fi
+}
+
 if [[ "${NOTARIZE:-0}" == "1" ]]; then
   echo "▸ Notarizing (this takes a few minutes)"
   NZIP="$DIST/notarize.zip"
   ditto -c -k --keepParent "$APP" "$NZIP"
-  xcrun notarytool submit "$NZIP" --apple-id "$APPLE_ID" --team-id "$TEAM_ID" --password "$APP_PASSWORD" --wait
+  notarize "$NZIP"
   xcrun stapler staple "$APP"
   rm -f "$NZIP"
 fi
