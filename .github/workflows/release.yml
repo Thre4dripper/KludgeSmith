@@ -1,7 +1,8 @@
 name: Release
 
-# Push a tag like v0.2.0 → builds the universal app, runs the tests and
-# publishes KludgeSmith-<version>.dmg and .zip on a GitHub Release.
+# Push a tag like v0.2.0: runs the tests, builds the universal app and creates a *draft*
+# GitHub Release with KludgeSmith-<version>.dmg and .zip. Check it, then press Publish.
+# Tags with a suffix (v0.2.0-rc.1) become pre-releases.
 on:
   push:
     tags: ["v*"]
@@ -61,13 +62,15 @@ jobs:
           if [[ -n "$MACOS_CERT_P12" && -n "$APPLE_ID" ]]; then export NOTARIZE=1; else unset SIGN_IDENTITY; fi
           VERSION="$VERSION" scripts/build-app.sh
 
-      - name: Publish release
+      - name: Create draft release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          PRE=""
+          [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--prerelease"
           gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip \
-            --title "KludgeSmith ${GITHUB_REF_NAME}" --generate-notes
+            --draft $PRE --verify-tag --title "KludgeSmith ${GITHUB_REF_NAME}" --generate-notes
 
       - name: Keep build as artifact
         uses: actions/upload-artifact@v7
