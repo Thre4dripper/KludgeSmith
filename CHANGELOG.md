@@ -7,6 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
+### Fixed
+
+- A due daily card or rotation update goes out as soon as the keyboard is on USB, instead of waiting for a key
+  press. After days away, the card is redrawn for that day.
+- A daily card cut short by unplugging is redrawn for the day when the keyboard is back, instead of finishing with
+  its old date and weather.
+
+### Changed
+
+- The repository is now [Thre4dripper/KludgeSmith-MacApp](https://github.com/Thre4dripper/KludgeSmith-MacApp).
+  Old links and the update feed redirect.
+- **Light sleep** explains that it only applies when wireless: on the USB cable the lights stay on.
+- Release builds may take up to 90 minutes, since Apple's notarization can be slow.
+
 ## [0.1.0] - 2026-12-22
 
 The first public version.
@@ -62,5 +78,6 @@ The first public version.
   `0x82` must match its model. USB IDs alone aren't trusted, because other brands reuse RK's.
 - Updates are checked against an EdDSA signature before they're installed.
 
-[Unreleased]: https://github.com/Thre4dripper/KludgeSmith-MacApp/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Thre4dripper/KludgeSmith-MacApp/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Thre4dripper/KludgeSmith-MacApp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Thre4dripper/KludgeSmith-MacApp/releases/tag/v0.1.0
