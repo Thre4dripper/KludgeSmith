@@ -9,7 +9,7 @@ struct ScreenView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            PageHeader(title: "Screen", subtitle: "Animations, your own pictures and GIFs, or a live daily card on the 320 × 172 screen.") {
+            PageHeader(title: "Screen", subtitle: "Animations, your own pictures and GIFs, a live daily card, or a rotation of favourites.") {
                 // ● marks the mode the keyboard is using now.
                 PillPicker(options: ScreenMode.allCases, selection: $tab) { $0 == model.screenMode ? "● \($0.rawValue)" : $0.rawValue }
             }
@@ -19,6 +19,7 @@ struct ScreenView: View {
             case .library: LibraryView()
             case .custom: CustomImageView()
             case .card: DailyCardEditor()
+            case .rotation: RotationView()
             }
             Card {
                 Label("Uploads are stored in the keyboard's flash memory and take about 13 s per frame. Occasional uploads (even several a day) are fine; avoid uploading every few minutes.",
@@ -62,6 +63,7 @@ struct ModeStrip: View {
         case .library: "Upload an animation to switch to Library"
         case .custom: "Upload your image to switch to it"
         case .card: "Upload the card to switch to Daily Card"
+        case .rotation: "Start the rotation to switch to it"
         }
     }
 
@@ -70,6 +72,13 @@ struct ModeStrip: View {
         case .library, .custom: return "Stays until you choose something else."
         case .card:
             return model.config.dateCard.enabled ? "Refreshed \(model.config.dateCard.refresh.rawValue.lowercased())." : "Not refreshed automatically."
+        case .rotation:
+            let r = model.config.rotation
+            let next = model.rotationNextChange.map { d in
+                Calendar.current.isDateInToday(d) ? d.formatted(date: .omitted, time: .shortened) : d.formatted(date: .abbreviated, time: .shortened)
+            } ?? "now"
+            return "\(r.items.count) animation\(r.items.count == 1 ? "" : "s") · \(r.order.rawValue.lowercased()) · next change \(next)"
+                + (model.isConnected ? "" : " (waits for USB)")
         }
     }
 }

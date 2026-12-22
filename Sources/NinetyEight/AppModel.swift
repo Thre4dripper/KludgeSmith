@@ -591,7 +591,7 @@ final class AppModel {
         }
     }
 
-    // MARK: Screen modes
+    // MARK: Screen modes and rotation
 
     /// The active screen mode (only its automatic updates run).
     var screenMode: ScreenMode { config.screenMode ?? .card }
@@ -601,7 +601,57 @@ final class AppModel {
     func screenScheduleIfNeeded() async {
         switch screenMode {
         case .card: await dailyDateCardIfNeeded()
+        case .rotation: await rotationIfNeeded()
         case .library, .custom: break
+        }
+    }
+
+    /// When the rotation will show its next animation (nil = right away / nothing to rotate).
+    var rotationNextChange: Date? {
+        guard let last = config.rotation.lastChangedAt else { return nil }
+        return config.rotation.interval.next(after: last)
+    }
+
+    private func rotationIfNeeded() async {
+        let r = config.rotation
+        guard !readOnly, screenMode == .rotation, isConnected, !isUploading, !r.items.isEmpty else { return }
+        if let last = r.lastChangedAt, !r.interval.isDue(since: last) { return }
+        if keyboardLikelyAsleep { waitingForWake = true; return }
+        await showNextInRotation()
+    }
+
+    /// Upload the next animation of the rotation now (also used to start it). The rotation only
+    /// advances, and becomes the active mode, once the upload has fully landed.
+    func showNextInRotation() async {
+        guard !readOnly, isConnected, !isUploading else { return }
+        let valid = config.rotation.items.filter { id in ArtLibrary.all.contains { $0.id == id } }
+        guard let pick = config.rotation.pickNext(valid: valid),
+              let preset = ArtLibrary.all.first(where: { $0.id == pick.id }) else { return }
+        let n = config.rotation.frames
+        let result = await Task.detached(priority: .userInitiated) { ArtRenderer.frames(preset, count: n, scale: 1) }.value
+        let data = result.images.compactMap(ScreenImage.rgb565)
+        guard !data.isEmpty else { return }
+        uploadScreen(frames: data, delayMs: data.count > 1 ? ScreenImage.delay(forFrameMs: result.msPerFrame) : 0,
+                     label: preset.title, preview: result.images, previewMs: result.msPerFrame) { [weak self] in
+            guard let self else { return }
+            var after = pick.after
+            after.items = self.config.rotation.items          // keep edits made during the upload
+            after.order = self.config.rotation.order
+            after.interval = self.config.rotation.interval
+            after.frames = self.config.rotation.frames
+            after.lastChangedAt = Date()
+            self.config.rotation = after
+            self.config.screenMode = .rotation
+        }
+    }
+
+    /// Add or remove a library animation from the rotation.
+    func toggleInRotation(_ id: String) {
+        if let i = config.rotation.items.firstIndex(of: id) {
+            config.rotation.items.remove(at: i)
+            config.rotation.bag.removeAll { $0 == id }
+        } else {
+            config.rotation.items.append(id)
         }
     }
 }
