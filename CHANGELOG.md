@@ -7,8 +7,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-22
+
+The first public version.
+
 ### Added
 
+- **Lighting:** the keyboard's built-in effects with brightness, speed and editable colour slots, previewed
+  live on a drawing of the board.
+- **Per-key RGB:** painting, marquee and modifier-click selection, named key groups, stacked layers (solid,
+  gradient, rainbow, glow, confetti), undo and redo.
+- **Key mapping:** base and Fn layers for the keyboard's Windows mode.
+- **Screen:** a library of 172 original animations in 13 sections, including Stoic and Roast; your own
+  pictures and GIFs with crop, zoom and frame thinning; a daily card with weather, sunrise and sunset, moon
+  phase and countdowns; and a rotation that shuffles favourites on a schedule.
+- The chosen screen mode stays until you change it.
+- An upload cut short by unplugging the keyboard is finished on reconnect.
+- **Clock:** keeps the screen clock in sync, with an optional 12-hour display, plus volume, CPU and memory.
+- **Music Sync:** lights the keys to what your Mac is playing or to microphones placed on keys, with stereo,
+  virtual speakers, beat, tempo and drop detection, 21 modes, Auto Show and a Reduce flashing setting.
+- **Menu-bar panel** for effects, brightness, Music Sync, clock and screen.
+- Several keyboards at once, with switching between them.
+- Detects a keyboard connected over Bluetooth and explains that settings need the USB cable.
 - In-app updates with [Sparkle](https://sparkle-project.org): the app reads a signed appcast on GitHub
   Releases, and a new version downloads and installs with one click.
 - Recognises the RK S98 first edition (`0174`) and the S98 ISO (`01BF`). Lighting, the screen and the clock
@@ -41,29 +61,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Nothing is written to a keyboard until its identity is confirmed: the 6-byte ID it returns to command
   `0x82` must match its model. USB IDs alone aren't trusted, because other brands reuse RK's.
 - Updates are checked against an EdDSA signature before they're installed.
-
-## [0.1.0] - Unreleased
-
-The first public version.
-
-### Added
-
-- **Lighting:** the keyboard's built-in effects with brightness, speed and editable colour slots, previewed
-  live on a drawing of the board.
-- **Per-key RGB:** painting, marquee and modifier-click selection, named key groups, stacked layers (solid,
-  gradient, rainbow, glow, confetti), undo and redo.
-- **Key mapping:** base and Fn layers for the keyboard's Windows mode.
-- **Screen:** a library of 172 original animations in 13 sections, including Stoic and Roast; your own
-  pictures and GIFs with crop, zoom and frame thinning; a daily card with weather, sunrise and sunset, moon
-  phase and countdowns; and a rotation that shuffles favourites on a schedule.
-- The chosen screen mode stays until you change it.
-- An upload cut short by unplugging the keyboard is finished on reconnect.
-- **Clock:** keeps the screen clock in sync, with an optional 12-hour display, plus volume, CPU and memory.
-- **Music Sync:** lights the keys to what your Mac is playing or to microphones placed on keys, with stereo,
-  virtual speakers, beat, tempo and drop detection, 21 modes, Auto Show and a Reduce flashing setting.
-- **Menu-bar panel** for effects, brightness, Music Sync, clock and screen.
-- Several keyboards at once, with switching between them.
-- Detects a keyboard connected over Bluetooth and explains that settings need the USB cable.
 
 [Unreleased]: https://github.com/Thre4dripper/KludgeSmith/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/Thre4dripper/KludgeSmith/releases/tag/v0.1.0
