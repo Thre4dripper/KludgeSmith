@@ -1,0 +1,14 @@
+---
+interface Props {
+  kicker: string;
+  title: string;
+  id?: string;
+}
+const { kicker, title, id } = Astro.props;
+---
+
+<div class="section-head reveal">
+  <span class="kicker">{kicker}</span>
+  <h2 id={id}>{title}</h2>
+  {Astro.slots.has('default') && <p><slot /></p>}
+</div>
