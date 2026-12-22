@@ -274,6 +274,11 @@ struct ArtDetail: View {
                     } label: { Label("Upload to keyboard", systemImage: "arrow.up.circle.fill") }
                         .buttonStyle(.pill(.primary, expand: true))
                         .disabled(frames.isEmpty || rendering || model.isUploading)
+                    let inRotation = model.config.rotation.items.contains(preset.id)
+                    Button { model.toggleInRotation(preset.id) } label: {
+                        Label(inRotation ? "Remove from rotation" : "Add to rotation", systemImage: inRotation ? "minus.circle" : "plus.circle")
+                    }
+                    .buttonStyle(.pill(.secondary, expand: true))
                     Button { exportGIF() } label: { Label("Export as GIF…", systemImage: "square.and.arrow.up") }
                         .buttonStyle(.pill(.secondary, expand: true))
                         .disabled(frames.isEmpty)
