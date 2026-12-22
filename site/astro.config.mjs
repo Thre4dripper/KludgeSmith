@@ -30,7 +30,7 @@ export default defineConfig({
         { label: 'Start here', items: ['docs/install', 'docs/permissions'] },
         {
           label: 'Guides',
-          items: ['docs/lighting', 'docs/per-key-rgb', 'docs/key-mapping', 'docs/screen'],
+          items: ['docs/lighting', 'docs/per-key-rgb', 'docs/key-mapping', 'docs/screen', 'docs/music-sync'],
         },
       ],
     }),
