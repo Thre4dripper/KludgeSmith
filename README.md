@@ -65,6 +65,13 @@ It's built and tested on the **RK S98**, and grows from there.
   <br><sub>A few of the screen animations, at the S98's 320 × 172 resolution.</sub>
 </p>
 
+### 🎵 Music Sync
+
+<p align="center">
+  <img src="site/src/assets/music/music-sync.gif" width="704" alt="Music Sync lighting the RK S98's keys in time with a song: Auto Show, Rain, Energy and Ripple">
+  <br><sub>Auto Show, Rain, Energy and Ripple at a song's drop: Music Sync's own engine on a test track, drawn by the app.</sub>
+</p>
+
 ## ⌨️ Supported keyboards
 
 | Keyboard | Status |
