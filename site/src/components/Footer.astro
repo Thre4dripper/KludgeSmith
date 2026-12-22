@@ -1,0 +1,20 @@
+---
+import { LINKS } from '../data/site';
+
+const year = new Date().getFullYear();
+const links = [
+  { href: LINKS.source, label: 'GitHub' },
+  { href: LINKS.allReleases, label: 'Releases' },
+  { href: `${LINKS.source}/blob/main/CHANGELOG.md`, label: 'Changelog' },
+  { href: LINKS.security, label: 'Security' },
+];
+---
+
+<footer>
+  <div class="wrap">
+    <span>© {year} KludgeSmith contributors · MIT licence · Not affiliated with Royal Kludge.</span>
+    <nav aria-label="Footer">
+      {links.map((l) => <a href={l.href}>{l.label}</a>)}
+    </nav>
+  </div>
+</footer>
