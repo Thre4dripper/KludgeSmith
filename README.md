@@ -15,7 +15,7 @@ No driver, no admin rights, no Wine or CrossOver.
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-33d9ff)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff5abf)](CONTRIBUTING.md)
 
-[**Website**](https://kludgesmith.ijlalahmad.dev) · [**Download**](https://github.com/Thre4dripper/KludgeSmith/releases/latest) · [**Contribute**](CONTRIBUTING.md) · [**Changelog**](CHANGELOG.md)
+[**Website**](https://kludgesmith.ijlalahmad.dev) · [**Docs**](https://kludgesmith.ijlalahmad.dev/docs/) · [**Download**](https://github.com/Thre4dripper/KludgeSmith/releases/latest) · [**Contribute**](CONTRIBUTING.md) · [**Changelog**](CHANGELOG.md)
 
 <img src="site/src/assets/banner.jpg" alt="KludgeSmith controlling an RK S98: live keyboard drawing with rainbow lighting">
 
