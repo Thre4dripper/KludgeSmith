@@ -92,7 +92,7 @@ notarize() {   # $1 = file to submit (.zip or .dmg)
 }
 
 if [[ "${NOTARIZE:-0}" == "1" ]]; then
-  echo "▸ Notarizing (this takes a few minutes)"
+  echo "▸ Notarizing the app (this takes a few minutes)"
   NZIP="$DIST/notarize.zip"
   ditto -c -k --keepParent "$APP" "$NZIP"
   notarize "$NZIP"
@@ -110,6 +110,15 @@ cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -quiet -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 rm -rf "$STAGE"
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+  # Sign the disk image too, and notarize it, so the download itself passes Gatekeeper.
+  codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
+  if [[ "${NOTARIZE:-0}" == "1" ]]; then
+    echo "▸ Notarizing the disk image"
+    notarize "$DMG"
+    xcrun stapler staple "$DMG"
+  fi
+fi
 
 if [[ "${INSTALL:-0}" == "1" ]]; then
   mkdir -p "$HOME/Applications"
