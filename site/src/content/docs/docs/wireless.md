@@ -18,5 +18,5 @@ the S98 too.
 KludgeSmith tells you when your keyboard is connected over Bluetooth, instead of reporting it as missing.
 
 The **2.4 GHz dongle** hasn't been tested yet. If you have one, a report in a
-[keyboard support request](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=keyboard_support.yml)
+[keyboard support request](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=keyboard_support.yml)
 would help.

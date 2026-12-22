@@ -9,7 +9,7 @@ body:
         Thanks for taking the time to report a bug! Most of the details below are on the app's **Keyboard** page.
 
         **If the problem could damage a keyboard or is a security issue, please don't file it here.**
-        Report it privately instead: see [SECURITY.md](https://github.com/Thre4dripper/KludgeSmith/blob/main/SECURITY.md).
+        Report it privately instead: see [SECURITY.md](https://github.com/Thre4dripper/KludgeSmith-MacApp/blob/main/SECURITY.md).
 
   - type: checkboxes
     id: searched

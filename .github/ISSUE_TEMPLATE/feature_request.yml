@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the idea! Please check the [existing issues](https://github.com/Thre4dripper/KludgeSmith/issues?q=is%3Aissue) first; if someone has already asked, a 👍 on theirs helps us see what matters most.
+        Thanks for the idea! Please check the [existing issues](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues?q=is%3Aissue) first; if someone has already asked, a 👍 on theirs helps us see what matters most.
 
         Want KludgeSmith to work with another RK keyboard? Use the **keyboard support** form instead.
 

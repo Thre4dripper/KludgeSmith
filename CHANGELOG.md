@@ -62,5 +62,5 @@ The first public version.
   `0x82` must match its model. USB IDs alone aren't trusted, because other brands reuse RK's.
 - Updates are checked against an EdDSA signature before they're installed.
 
-[Unreleased]: https://github.com/Thre4dripper/KludgeSmith/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/Thre4dripper/KludgeSmith/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Thre4dripper/KludgeSmith-MacApp/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Thre4dripper/KludgeSmith-MacApp/releases/tag/v0.1.0

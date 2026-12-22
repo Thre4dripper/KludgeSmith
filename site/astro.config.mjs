@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 const SITE = 'https://kludgesmith.ijlalahmad.dev';
-const REPO = 'https://github.com/Thre4dripper/KludgeSmith';
+const REPO = 'https://github.com/Thre4dripper/KludgeSmith-MacApp';
 
 export default defineConfig({
   site: SITE,

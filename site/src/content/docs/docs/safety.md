@@ -35,4 +35,4 @@ The **Keyboard** page has a **Factory reset** that restores the keyboard's own d
 settings. Your settings in the app are kept.
 
 Found something that could put a keyboard at risk? Please report it privately, as described in the
-[security policy](https://github.com/Thre4dripper/KludgeSmith/blob/main/SECURITY.md).
+[security policy](https://github.com/Thre4dripper/KludgeSmith-MacApp/blob/main/SECURITY.md).

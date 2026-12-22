@@ -8,7 +8,7 @@ hardware safety seriously.
 Only the **latest release** gets fixes. If you're on an older version, please update first and check
 whether the problem is still there. The app can update itself (**KludgeSmith → Check for Updates…**, or
 **Check Now** under Updates on the App Settings page), or you can download the newest version from
-[Releases](https://github.com/Thre4dripper/KludgeSmith/releases/latest).
+[Releases](https://github.com/Thre4dripper/KludgeSmith-MacApp/releases/latest).
 
 | Version | Supported |
 |---|---|
@@ -21,7 +21,7 @@ whether the problem is still there. The app can update itself (**KludgeSmith →
 
 Report it privately through GitHub's private vulnerability reporting: open the repository's **Security** tab
 and choose **Report a vulnerability**, or go straight to
-[github.com/Thre4dripper/KludgeSmith/security/advisories/new](https://github.com/Thre4dripper/KludgeSmith/security/advisories/new).
+[github.com/Thre4dripper/KludgeSmith-MacApp/security/advisories/new](https://github.com/Thre4dripper/KludgeSmith-MacApp/security/advisories/new).
 
 Helpful things to include:
 
@@ -55,7 +55,7 @@ it's fixed, please stop using the feature that caused it.
 - Ad-hoc-signed builds showing a Gatekeeper warning; that's expected (see the README).
 - Builds you made yourself from a modified source tree.
 - Ordinary bugs with no security or hardware-safety impact. Please use a
-  [bug report](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=bug_report.yml) for those.
+  [bug report](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=bug_report.yml) for those.
 
 ## What to expect
 

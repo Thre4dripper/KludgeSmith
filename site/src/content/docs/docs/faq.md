@@ -39,4 +39,4 @@ macOS 14 Sonoma or later, on Apple silicon and Intel Macs.
 
 ## Something isn't working
 
-See [Troubleshooting](/docs/troubleshooting/), or [open an issue](https://github.com/Thre4dripper/KludgeSmith/issues) on GitHub.
+See [Troubleshooting](/docs/troubleshooting/), or [open an issue](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues) on GitHub.

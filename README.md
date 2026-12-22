@@ -9,13 +9,13 @@
 Lighting, per-key RGB, key mapping, the S98's screen and Music Sync, in a native macOS app.
 No driver, no admin rights, no Wine or CrossOver.
 
-[![CI](https://github.com/Thre4dripper/KludgeSmith/actions/workflows/ci.yml/badge.svg)](https://github.com/Thre4dripper/KludgeSmith/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/Thre4dripper/KludgeSmith?color=8c6bff&label=release)](https://github.com/Thre4dripper/KludgeSmith/releases/latest)
+[![CI](https://github.com/Thre4dripper/KludgeSmith-MacApp/actions/workflows/ci.yml/badge.svg)](https://github.com/Thre4dripper/KludgeSmith-MacApp/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/Thre4dripper/KludgeSmith-MacApp?color=8c6bff&label=release)](https://github.com/Thre4dripper/KludgeSmith-MacApp/releases/latest)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111?logo=apple)](#-install)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-33d9ff)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff5abf)](CONTRIBUTING.md)
 
-[**Website**](https://kludgesmith.ijlalahmad.dev) · [**Docs**](https://kludgesmith.ijlalahmad.dev/docs/) · [**Download**](https://github.com/Thre4dripper/KludgeSmith/releases/latest) · [**Contribute**](CONTRIBUTING.md) · [**Changelog**](CHANGELOG.md)
+[**Website**](https://kludgesmith.ijlalahmad.dev) · [**Docs**](https://kludgesmith.ijlalahmad.dev/docs/) · [**Download**](https://github.com/Thre4dripper/KludgeSmith-MacApp/releases/latest) · [**Contribute**](CONTRIBUTING.md) · [**Changelog**](CHANGELOG.md)
 
 <img src="site/src/assets/banner.jpg" alt="KludgeSmith controlling an RK S98: live keyboard drawing with rainbow lighting">
 
@@ -78,14 +78,14 @@ It's built and tested on the **RK S98**, and grows from there.
 |---|---|
 | **RK S98** (US, USB `258a:01af`, firmware 2117) | ✅ Tested: every feature |
 | **RK S98** first edition (`0174`), ISO (`01BF`) and regional versions | 🟡 Recognised: lighting, screen and clock. Per-key RGB, key mapping and Music Sync unlock once the layout is verified |
-| **RK S85, N80, M87, N99** and other boards of the same family | 🛠️ Planned: [help us test](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=keyboard_support.yml) |
+| **RK S85, N80, M87, N99** and other boards of the same family | 🛠️ Planned: [help us test](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=keyboard_support.yml) |
 
 Settings need the **USB cable**: over Bluetooth the keyboard only sends keystrokes. Lighting, the key map and the
 screen image you set over USB stay on the keyboard when you go wireless.
 
 ## 📦 Install
 
-1. Download `KludgeSmith.dmg` from [Releases](https://github.com/Thre4dripper/KludgeSmith/releases/latest) and drag
+1. Download `KludgeSmith.dmg` from [Releases](https://github.com/Thre4dripper/KludgeSmith-MacApp/releases/latest) and drag
    the app to Applications (or `~/Applications` if you're not an administrator).
 2. Plug the keyboard in with a USB **data** cable and allow **Input Monitoring** when macOS asks. The settings
    channel shares a USB interface with the keys, and macOS protects the whole interface. KludgeSmith never reads

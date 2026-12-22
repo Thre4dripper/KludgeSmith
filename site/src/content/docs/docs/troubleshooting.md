@@ -50,4 +50,4 @@ Use **Factory reset** on the **Keyboard** page to restore its defaults. Your set
 ## The app stopped responding
 
 If KludgeSmith ever freezes, it saves a report to `~/Library/Logs/KludgeSmith/`. Please attach it to a
-[bug report](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=bug_report.yml).
+[bug report](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=bug_report.yml).

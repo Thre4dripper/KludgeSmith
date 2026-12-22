@@ -21,17 +21,17 @@ Some common answers:
 ## 2. Search existing issues
 
 Someone may have hit the same thing. Search
-[open and closed issues](https://github.com/Thre4dripper/KludgeSmith/issues?q=is%3Aissue) first, and add a
+[open and closed issues](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues?q=is%3Aissue) first, and add a
 👍 or your details to a matching one rather than opening a duplicate.
 
 ## 3. Open an issue
 
 - Something broken? Open a
-  [bug report](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=bug_report.yml).
+  [bug report](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=bug_report.yml).
 - Want KludgeSmith to work with another RK keyboard? Open a
-  [keyboard support request](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=keyboard_support.yml).
+  [keyboard support request](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=keyboard_support.yml).
 - Have an idea? Open a
-  [feature request](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=feature_request.yml).
+  [feature request](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=feature_request.yml).
 
 Security problems, or anything that could damage a keyboard, should be reported privately instead. See
 [SECURITY.md](SECURITY.md).

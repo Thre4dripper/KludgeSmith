@@ -10,16 +10,16 @@ Please read the [Code of Conduct](CODE_OF_CONDUCT.md) first. In short: be kind.
 You don't need to write Swift to make a difference.
 
 - **Report bugs.** Use the
-  [bug report form](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=bug_report.yml).
+  [bug report form](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=bug_report.yml).
   Your app version, macOS version, keyboard model and firmware (on the app's **Keyboard** page) help a lot.
 - **Test on your keyboard.** Got an S98 that isn't the US version, or another RK board? Open a
-  [keyboard support issue](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=keyboard_support.yml).
+  [keyboard support issue](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=keyboard_support.yml).
   Hardware testers are how new models become supported.
 - **Draw animations for the screen library.** The library is drawn in code, so new pieces are welcome as
   pull requests (see [Screen animations](#screen-animations) below).
 - **Improve the docs.** The README, this guide and the website copy can always be clearer.
 - **Suggest features.** Use the
-  [feature request form](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=feature_request.yml).
+  [feature request form](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=feature_request.yml).
 - **Translations** aren't set up yet. If you'd like to help when they are, say so in an issue.
 
 For anything bigger than a small fix, please open an issue first so we can agree on the approach before you
@@ -61,8 +61,8 @@ You need **macOS 14 or later** and **Xcode 16 or newer** (CI uses Xcode 27). The
 to install: Swift Package Manager fetches [Sparkle](https://sparkle-project.org) on the first build.
 
 ```sh
-git clone https://github.com/Thre4dripper/KludgeSmith.git
-cd KludgeSmith
+git clone https://github.com/Thre4dripper/KludgeSmith-MacApp.git
+cd KludgeSmith-MacApp
 
 swift build                               # build everything
 swift test                                # protocol unit tests (no keyboard needed)
@@ -135,7 +135,7 @@ family. Supporting one is careful data entry, sometimes a few protocol differenc
 effects), and above all testing on the real thing.
 
 1. **Start with an issue.** File a
-   [keyboard support issue](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=keyboard_support.yml)
+   [keyboard support issue](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=keyboard_support.yml)
    with the model, USB product ID, firmware and, ideally, the app's info read. Someone with the keyboard has
    to be willing to test, because nobody can verify a model they don't own.
 2. **Find the identity bytes.** These are the 6 bytes the board answers to the info command `0x82`.

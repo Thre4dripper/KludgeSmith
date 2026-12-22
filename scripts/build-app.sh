@@ -22,7 +22,7 @@ BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)
 SHORT_VERSION="${VERSION%%-*}"   # Finder and Sparkle want plain numbers: 0.2.0-rc.1 → 0.2.0
 # In-app updates (Sparkle): the feed is appcast.xml on the latest GitHub release. Builds without the
 # public key (scripts/sparkle-public-key.txt or SPARKLE_PUBLIC_KEY) simply don't offer updates.
-REPO="${GITHUB_REPOSITORY:-Thre4dripper/KludgeSmith}"
+REPO="${GITHUB_REPOSITORY:-Thre4dripper/KludgeSmith-MacApp}"
 FEED_URL="${SPARKLE_FEED_URL:-https://github.com/$REPO/releases/latest/download/appcast.xml}"
 PUBLIC_KEY="${SPARKLE_PUBLIC_KEY:-$(cat scripts/sparkle-public-key.txt 2>/dev/null || true)}"
 DIST="dist"

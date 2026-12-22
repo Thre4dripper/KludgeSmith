@@ -9,7 +9,7 @@ KludgeSmith runs on **macOS 14 Sonoma or later**, on Apple silicon and Intel Mac
 
 ## Download
 
-1. Download `KludgeSmith.dmg` from the [latest release on GitHub](https://github.com/Thre4dripper/KludgeSmith/releases/latest).
+1. Download `KludgeSmith.dmg` from the [latest release on GitHub](https://github.com/Thre4dripper/KludgeSmith-MacApp/releases/latest).
 2. Open the disk image and drag **KludgeSmith** to **Applications**. If you're not an administrator on your Mac,
    drag it to the **Applications** folder inside your home folder (`~/Applications`) instead. The app needs no
    admin rights.

@@ -26,6 +26,6 @@ for that model. If it doesn't match, the app changes nothing. See [Safety](/docs
 
 ## Help bring your keyboard to the Mac
 
-Have a recognised or planned keyboard? [Open a keyboard support request](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=keyboard_support.yml).
+Have a recognised or planned keyboard? [Open a keyboard support request](https://github.com/Thre4dripper/KludgeSmith-MacApp/issues/new?template=keyboard_support.yml).
 The form asks for the model, USB ID and firmware, which you can find in **System Information → USB** or on
 KludgeSmith's **Keyboard** page. Testing on a real board is what moves a keyboard from planned to supported.

@@ -11,8 +11,8 @@ export const SITE = {
     'Lighting, per-key RGB, key mapping, screen animations and Music Sync for Royal Kludge keyboards, natively on macOS. Free and open source.',
   ogImage: '/og-image.jpg',
   ogImageAlt: 'The KludgeSmith app controlling an RK S98 keyboard on macOS',
-  repo: 'https://github.com/Thre4dripper/KludgeSmith',
-  releases: 'https://github.com/Thre4dripper/KludgeSmith/releases/latest',
+  repo: 'https://github.com/Thre4dripper/KludgeSmith-MacApp',
+  releases: 'https://github.com/Thre4dripper/KludgeSmith-MacApp/releases/latest',
   author: { name: 'Thre4dripper', url: 'https://github.com/Thre4dripper' },
 } as const;
 
