@@ -314,9 +314,37 @@ struct AppIconView: View {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: size, height: size)
         } else {
             RoundedRectangle(cornerRadius: size * 0.24, style: .continuous).fill(Theme.gradient)
-                .overlay(Text("98").font(.system(size: size * 0.42, weight: .heavy, design: .rounded)).foregroundStyle(.white))
+                .overlay(AnvilShape().fill(.white).frame(width: size * 0.62, height: size * 0.40))
                 .frame(width: size, height: size)
         }
+    }
+}
+
+/// The anvil from the app icon (scripts/make-icon.swift draws the same outline), horn on the left.
+struct AnvilShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        // Outline in a 1000 × 640 box, y up as in the icon script; flipped here for SwiftUI.
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * rect.width, y: rect.minY + (1 - y / 0.64) * rect.height)
+        }
+        var p = Path()
+        p.move(to: pt(0.00, 0.585))
+        p.addQuadCurve(to: pt(0.25, 0.64), control: pt(0.09, 0.64))
+        p.addLine(to: pt(1.00, 0.64))
+        p.addLine(to: pt(1.00, 0.50))
+        p.addLine(to: pt(0.82, 0.50))
+        p.addQuadCurve(to: pt(0.70, 0.35), control: pt(0.72, 0.49))
+        p.addLine(to: pt(0.70, 0.22))
+        p.addQuadCurve(to: pt(0.88, 0.09), control: pt(0.71, 0.11))
+        p.addLine(to: pt(0.88, 0.00))
+        p.addLine(to: pt(0.22, 0.00))
+        p.addLine(to: pt(0.22, 0.09))
+        p.addQuadCurve(to: pt(0.40, 0.22), control: pt(0.39, 0.11))
+        p.addLine(to: pt(0.40, 0.35))
+        p.addQuadCurve(to: pt(0.29, 0.50), control: pt(0.38, 0.49))
+        p.addQuadCurve(to: pt(0.00, 0.585), control: pt(0.12, 0.50))
+        p.closeSubpath()
+        return p
     }
 }
 
