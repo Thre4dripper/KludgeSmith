@@ -205,9 +205,15 @@ struct MenuBarView: View {
 enum Snapshotter {
     static func run(to dir: URL) async {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // --demo: screenshots for the README and website. Nothing personal (weather city, your own
+        // screen image) and nothing is saved back to the settings file.
+        let demo = CommandLine.arguments.contains("--demo")
+        if demo { ConfigStore.persists = false }
         let model = AppModel()
         model.readOnly = true   // snapshots must never write to a keyboard
+        if demo { applyDemo(to: model, gifs: dir.appendingPathComponent("gifs")) }
         if !CommandLine.arguments.contains("--offline") { model.start() }
+        if demo { await model.refreshWeather() }
         try? await Task.sleep(for: .seconds(3))
         for page in Page.allCases {
             render(RootView(initialPage: page).environment(model).environment(Updater()), size: NSSize(width: 1600, height: 1000),
@@ -226,6 +232,31 @@ enum Snapshotter {
         contactSheet(.stoic, to: dir.appendingPathComponent("Stoic.png"))
         contactSheet(.roast, to: dir.appendingPathComponent("Roast.png"))
         NSApp.terminate(nil)
+    }
+
+    /// Neutral, good-looking settings for public screenshots, plus a few screen animations as GIFs.
+    private static func applyDemo(to model: AppModel, gifs: URL) {
+        var c = model.config
+        c.dateCard.enabled = true
+        c.dateCard.place = Place(name: "Tokyo", region: nil, country: "Japan", latitude: 35.6895, longitude: 139.6917)
+        c.dateCard.showCountdown = true
+        c.dateCard.countdownLabel = "New Year"
+        c.screenMode = .library
+        c.screenTitle = "Synthwave Sunset"
+        model.config = c
+        if let p = ArtLibrary.all.first(where: { $0.title == "Synthwave Sunset" }) {
+            let r = ArtRenderer.frames(p, count: 12)
+            model.screenPreview = r.images
+            model.screenPreviewMs = r.msPerFrame
+        }
+        try? FileManager.default.createDirectory(at: gifs, withIntermediateDirectories: true)
+        for title in ["Synthwave Sunset", "Aurora Borealis", "Digital Rain", "Warp Speed", "Ginger Cat", "Campfire",
+                      "Fireworks", "Lava Lamp", "Radar Cyan", "Sakura", "Hypno Spiral", "Rejected"] {
+            guard let p = ArtLibrary.all.first(where: { $0.title == title }) else { continue }
+            let r = ArtRenderer.frames(p, count: 24, scale: 1)
+            let name = title.lowercased().replacingOccurrences(of: " ", with: "-")
+            _ = ArtRenderer.exportGIF(r.images, msPerFrame: r.msPerFrame, to: gifs.appendingPathComponent("\(name).gif"))
+        }
     }
 
     /// All presets of a section, one frame each, in a 3-column grid.
