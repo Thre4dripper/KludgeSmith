@@ -172,7 +172,7 @@ struct AppSettingsView: View {
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                     }
-                    Text("An unofficial macOS companion for the RK Royal Kludge S98. Not affiliated with RK.")
+                    Text("An unofficial macOS app for Royal Kludge keyboards, built around the RK S98. Not affiliated with RK.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 .frame(width: 420)

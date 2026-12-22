@@ -56,7 +56,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>NSAudioCaptureUsageDescription</key><string>Music Sync listens to what your Mac is playing to light the keyboard in time with it. Audio never leaves your Mac.</string>
   <key>NSMicrophoneUsageDescription</key><string>Music Sync can use the microphone to light the keyboard in time with music around you. Audio never leaves your Mac.</string>
-  <key>NSHumanReadableCopyright</key><string>Unofficial companion app. Not affiliated with RK Royal Kludge.</string>
+  <key>NSHumanReadableCopyright</key><string>Unofficial app for Royal Kludge keyboards. Not affiliated with RK.</string>
 </dict>
 </plist>
 PLIST
