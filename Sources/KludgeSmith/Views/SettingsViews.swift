@@ -143,6 +143,7 @@ struct DeviceView: View {
 
 struct AppSettingsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Updater.self) private var updater
     @State private var access = S98Hub.accessGranted
 
     var body: some View {
@@ -174,6 +175,8 @@ struct AppSettingsView: View {
                     }
                     Text("An unofficial macOS app for Royal Kludge keyboards, built around the RK S98. Not affiliated with RK.")
                         .font(.callout).foregroundStyle(.secondary)
+                    Divider().opacity(0.4)
+                    updatesSection
                 }
                 .frame(width: 420)
             }
@@ -183,6 +186,24 @@ struct AppSettingsView: View {
                 access = S98Hub.accessGranted
                 try? await Task.sleep(for: .seconds(2))
             }
+        }
+    }
+}
+
+extension AppSettingsView {
+    @ViewBuilder var updatesSection: some View {
+        if updater.available {
+            @Bindable var updater = updater
+            SettingRow(symbol: "arrow.down.circle", title: "Updates",
+                       subtitle: updater.lastCheck.map { "Last checked \($0.formatted(.relative(presentation: .named)))" } ?? "New versions install with one click.") {
+                Button("Check Now") { updater.checkForUpdates() }.buttonStyle(.pillPrimary).disabled(!updater.canCheck)
+            }
+            SettingRow(symbol: "clock.arrow.circlepath", title: "Check automatically", subtitle: "Once a day, from GitHub Releases.") {
+                Toggle("", isOn: $updater.checksAutomatically).toggleStyle(.switch).labelsHidden()
+            }
+        } else {
+            SettingRow(symbol: "arrow.down.circle", title: "Updates",
+                       subtitle: "Available in release builds downloaded from GitHub.") { EmptyView() }
         }
     }
 }

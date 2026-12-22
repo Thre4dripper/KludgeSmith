@@ -11,6 +11,7 @@ struct KludgeSmithApp: App {
         Window("KludgeSmith", id: "main") {
             RootView()
                 .environment(model)
+                .environment(updater)
                 .task { if !DevFlags.active { model.start() } }
         }
         .windowStyle(.hiddenTitleBar)
@@ -207,7 +208,7 @@ enum Snapshotter {
         if !CommandLine.arguments.contains("--offline") { model.start() }
         try? await Task.sleep(for: .seconds(3))
         for page in Page.allCases {
-            render(RootView(initialPage: page).environment(model), size: NSSize(width: 1600, height: 1000),
+            render(RootView(initialPage: page).environment(model).environment(Updater()), size: NSSize(width: 1600, height: 1000),
                    to: dir.appendingPathComponent(page.rawValue.replacingOccurrences(of: " ", with: "_").replacingOccurrences(of: "&", with: "and") + ".png"))
             try? await Task.sleep(for: .seconds(1.2))
         }
@@ -460,7 +461,7 @@ enum Snapshotter {
         model.readOnly = true
         model.start()
         try? await Task.sleep(for: .seconds(3))
-        let host = NSHostingView(rootView: RootView(initialPage: .perKey).environment(model))
+        let host = NSHostingView(rootView: RootView(initialPage: .perKey).environment(model).environment(Updater()))
         let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 1180, height: 780),
                               styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = "KludgeSmith hang test"
