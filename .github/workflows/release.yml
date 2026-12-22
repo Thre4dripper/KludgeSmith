@@ -10,9 +10,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: xcode-27
+    timeout-minutes: 45
     env:
       # All optional. Without them the app is ad-hoc signed (users approve it once).
       MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
@@ -28,7 +33,9 @@ jobs:
 
       - name: Toolchain
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          # Match the Xcode the app is developed with; fall back to the image default.
+          if [[ -d /Applications/Xcode_27.3.app ]]; then sudo xcode-select -s /Applications/Xcode_27.3.app; fi
+          xcodebuild -version
           swift --version
 
       - name: Test
