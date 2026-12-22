@@ -61,7 +61,9 @@ PLIST
 
 echo "▸ Signing"
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
-  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+  # Developer ID: hardened runtime (required for notarization) with the app's entitlements.
+  codesign --force --options runtime --timestamp --entitlements scripts/KludgeSmith.entitlements \
+    --sign "$SIGN_IDENTITY" "$APP"
 else
   # Local builds: prefer a stable identity from your keychain (e.g. the free "Apple Development"
   # certificate Xcode creates). macOS ties privacy permissions such as Input Monitoring to the
