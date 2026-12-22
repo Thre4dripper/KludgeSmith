@@ -26,7 +26,9 @@ export default defineConfig({
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
         { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
       ],
-      sidebar: [],
+      sidebar: [
+        { label: 'Start here', items: ['docs/install'] },
+      ],
     }),
   ],
 });
