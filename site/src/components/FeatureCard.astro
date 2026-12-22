@@ -1,0 +1,17 @@
+---
+// A card with a Lucide icon in a tinted tile.
+import type { AstroComponent } from '@lucide/astro';
+
+interface Props {
+  icon: AstroComponent;
+  title: string;
+  tone?: 'violet' | 'pink' | 'cyan';
+}
+const { icon: Icon, title, tone = 'violet' } = Astro.props;
+---
+
+<article class="card reveal">
+  <div class:list={['icon', tone !== 'violet' && tone]}><Icon size={24} stroke-width={1.8} aria-hidden="true" /></div>
+  <h3>{title}</h3>
+  <p><slot /></p>
+</article>
