@@ -168,7 +168,7 @@ struct SeededRandom {
 enum ArtSection: String, CaseIterable, Identifiable {
     case gaming = "Gaming", retro = "Retro", cinema = "Cinema", space = "Space", nature = "Nature",
          seasonal = "Seasonal", abstract = "Abstract", cyber = "Cyber", cute = "Cute", typography = "Typography",
-         stoic = "Stoic", minimal = "Minimal"
+         stoic = "Stoic", roast = "Roast", minimal = "Minimal"
     var id: String { rawValue }
     var symbol: String {
         switch self {
@@ -183,6 +183,7 @@ enum ArtSection: String, CaseIterable, Identifiable {
         case .cute: "pawprint.fill"
         case .typography: "textformat"
         case .stoic: "hourglass"
+        case .roast: "flame.fill"
         case .minimal: "circle.lefthalf.filled"
         }
     }

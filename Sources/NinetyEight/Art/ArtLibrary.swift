@@ -170,6 +170,37 @@ enum ArtLibrary {
             add(text.capitalized, .stoic, ms: style == .hourglass ? 8000 : 4000, Gen.stoic(text, sub, style: style))
         }
 
+        // Roast — absolute loser energy: savage, self-directed, for laughs
+        let roastLines: [(String, String, Gen.RoastStyle)] = [
+            ("REJECTED", "by people who say yes to everyone", .stamp),
+            ("404: TALENT NOT FOUND", "please try again never", .error),
+            ("WORTH: 2%", "rounded up, out of pity", .meter("SELF-WORTH", 0.02)),
+            ("PARTICIPATION TROPHY", "the only one you'll ever get", .trophy),
+            ("TAKE THE L", "you collect them anyway", .bigL),
+            ("MID AT BEST", "on a good day. there are no good days.", .tape),
+            ("NOT EVEN PLAN B", "plan Z is also busy", .stamp),
+            ("CERTIFIED NPC", "same three lines since birth", .error),
+            ("BUFFERING SINCE BIRTH", "potential: still loading", .meter("POTENTIAL", 0.03)),
+            ("BENCHWARMER", "the bench filed a complaint", .trophy),
+            ("LAST PICK", "after the water bottle", .bigL),
+            ("UNDERWHELMING", "consistently. impressively.", .tape),
+            ("NOBODY ASKED", "not then. not now. not ever.", .stamp),
+            ("ALL TALK", "zero commits", .error),
+            ("ZERO AURA", "-1000 and still falling", .meter("AURA", 0.0)),
+            ("FAILED SUCCESSFULLY", "a rare talent, honestly", .trophy),
+            ("L + RATIO", "+ skill issue + no aura", .bigL),
+            ("WARNING: OVERCONFIDENT", "nothing to back it up", .tape),
+            ("BACKUP OF THE BACKUP", "the spare tyre's spare tyre", .stamp),
+            ("MAIN CHARACTER?", "you're the loading screen", .error),
+            ("PEAKED IN THE TUTORIAL", "downhill since level 1", .meter("PROGRESS", 0.01)),
+            ("EMPLOYEE OF NEVER", "nominated by nobody", .trophy),
+            ("COPE", "seethe. mald. repeat.", .bigL),
+            ("PROFESSIONAL DISAPPOINTMENT", "even your mistakes are mid", .tape),
+        ]
+        for (text, sub, style) in roastLines {
+            add(text.capitalized, .roast, ms: 3000, Gen.roast(text, sub, style: style))
+        }
+
         // Minimal
         add("Calm Indigo", .minimal, ms: 8000, Gen.gradientBreath(0x1e1b4b, 0x6d28d9, 0x0ea5e9))
         add("Peach", .minimal, ms: 8000, Gen.gradientBreath(0xffd6a5, 0xffadad, 0xbdb2ff))

@@ -1000,6 +1000,146 @@ enum Gen {
         }
     }
 
+    // MARK: Roast
+
+    /// Loud, savage, self-directed roasts ("absolute loser" energy), each in one of six looks.
+    enum RoastStyle { case stamp, error, meter(String, Double), trophy, bigL, tape }
+
+    static let trophyRows = [
+        "WWWWWWWWWWW", "W.WWWWWWW.W", "W.WWWWWWW.W", ".WWWWWWWWW.", "..WWWWWWW..", "...WWWWW...",
+        "....WWW....", ".....W.....", ".....W.....", "...WWWWW...", "..WWWWWWW..",
+    ]
+
+    static func roast(_ text: String, _ sub: String, style: RoastStyle) -> Draw {
+        var rng = SeededRandom(UInt64(text.count * 131 + sub.count * 7 + 3))
+        let specks = (0..<60).map { _ in (rng.range(0, 320), rng.range(0, 172), rng.next()) }
+        return { ctx, t in
+            var textX = W / 2, textY = H / 2 - 10, maxW = W - 30, subDY: CGFloat = 32
+            var mainColor = Art.c(0xffffff), subColor = Art.c(0xb8b8c0)
+            var design: Art.Design = .rounded, subDesign: Art.Design = .rounded
+            var glow: CGColor? = nil
+            var drawMain = true, glitch = false
+            var subText = sub
+            switch style {
+            case .stamp:
+                // Paper, then a red rubber stamp slams down; the verdict gets typed underneath.
+                Art.vGradient(ctx, [Art.c(0xece3cf), Art.c(0xd6c9ad)])
+                for (x, y, a) in specks {
+                    ctx.setFillColor(Art.c(0x6b5a3a, 0.08 + 0.12 * CGFloat(a))); ctx.fill(CGRect(x: x, y: y, width: 1.3, height: 1.3))
+                }
+                let slam = min(1, t / 0.07)
+                let out = t > 0.9 ? (1 - t) / 0.1 : 1
+                let scale = CGFloat(1 + (1 - slam) * 0.9)
+                let red = Art.c(0xc4161c, 0.88 * CGFloat(slam * out))
+                ctx.saveGState()
+                ctx.translateBy(x: W / 2, y: H / 2 - 14); ctx.rotate(by: -0.11); ctx.scaleBy(x: scale, y: scale)
+                let r = Art.text(ctx, text, size: 34, weight: .black, design: .plain, color: red, at: .zero, kern: 2, maxWidth: W - 74)
+                ctx.setStrokeColor(red); ctx.setLineWidth(3.5)
+                ctx.addPath(CGPath(roundedRect: r.insetBy(dx: -11, dy: -7), cornerWidth: 6, cornerHeight: 6, transform: nil))
+                ctx.strokePath()
+                ctx.restoreGState()
+                drawMain = false
+                let typed = max(0, min(1, (t - 0.08) / 0.15))
+                subText = String(sub.prefix(Int((Double(sub.count) * typed).rounded())))
+                subColor = Art.c(0x2e281f, CGFloat(out)); subDesign = .mono; textY = H / 2 - 14; subDY = 48
+            case .error:
+                // A system error dialog that glitches now and then.
+                Art.vGradient(ctx, [Art.c(0x0b0f1a), Art.c(0x04060b)])
+                let box = CGRect(x: 16, y: 16, width: W - 32, height: H - 32)
+                ctx.setFillColor(Art.c(0x1b2130))
+                ctx.addPath(CGPath(roundedRect: box, cornerWidth: 10, cornerHeight: 10, transform: nil)); ctx.fillPath()
+                ctx.saveGState()
+                ctx.addPath(CGPath(roundedRect: box, cornerWidth: 10, cornerHeight: 10, transform: nil)); ctx.clip()
+                ctx.setFillColor(Art.c(0x2a3246)); ctx.fill(CGRect(x: box.minX, y: box.minY, width: box.width, height: 18))
+                ctx.restoreGState()
+                for (i, col) in [UInt32(0xff5f57), 0xfebc2e, 0x28c840].enumerated() {
+                    ctx.setFillColor(Art.c(col)); ctx.fillEllipse(in: CGRect(x: box.minX + 9 + CGFloat(i) * 11, y: box.minY + 5, width: 8, height: 8))
+                }
+                // warning triangle
+                let tri = CGMutablePath()
+                tri.move(to: CGPoint(x: 52, y: 62)); tri.addLine(to: CGPoint(x: 76, y: 104)); tri.addLine(to: CGPoint(x: 28, y: 104)); tri.closeSubpath()
+                ctx.addPath(tri); ctx.setFillColor(Art.c(0xffc53d)); ctx.fillPath()
+                Art.text(ctx, "!", size: 26, weight: .black, design: .plain, color: Art.c(0x1b2130), at: CGPoint(x: 52, y: 90))
+                // blinking OK button
+                let ok = CGRect(x: box.maxX - 60, y: box.maxY - 26, width: 48, height: 17)
+                ctx.setFillColor(Art.c(0x3b82f6, CGFloat(0.55 + 0.45 * sin(t * tau * 2))))
+                ctx.addPath(CGPath(roundedRect: ok, cornerWidth: 5, cornerHeight: 5, transform: nil)); ctx.fillPath()
+                Art.text(ctx, "OK", size: 10, weight: .bold, design: .plain, color: Art.c(0xffffff), at: CGPoint(x: ok.midX, y: ok.midY))
+                textX = 92 + (box.maxX - 12 - 92) / 2; textY = 72; maxW = box.maxX - 12 - 92; subDY = 26
+                subDesign = .mono; subColor = Art.c(0x9aa4b8)
+                let g = (t * 4).truncatingRemainder(dividingBy: 1)
+                glitch = g < 0.06
+            case .meter(let label, let value):
+                // A meter stuck near zero, wobbling hopefully and going nowhere.
+                Art.vGradient(ctx, [Art.c(0x170608), Art.c(0x060203)])
+                textY = 46; mainColor = Art.c(0xffe3e0); subDY = 92; glow = Art.c(0xff3b30, 0.35)
+                let bar = CGRect(x: 34, y: 98, width: W - 68, height: 14)
+                ctx.setStrokeColor(Art.c(0xffffff, 0.35)); ctx.setLineWidth(1.5)
+                ctx.addPath(CGPath(roundedRect: bar.insetBy(dx: -3, dy: -3), cornerWidth: 5, cornerHeight: 5, transform: nil)); ctx.strokePath()
+                let v = max(0.004, value + 0.012 * sin(t * tau * 2))
+                ctx.saveGState()
+                ctx.setShadow(offset: .zero, blur: 8, color: Art.c(0xff3b30))
+                ctx.setFillColor(Art.c(0xff3b30)); ctx.fill(CGRect(x: bar.minX, y: bar.minY, width: max(2, bar.width * CGFloat(v)), height: bar.height))
+                ctx.restoreGState()
+                Art.text(ctx, label, size: 9, weight: .bold, design: .mono, color: Art.c(0xffffff, 0.55),
+                         at: CGPoint(x: bar.minX - 2, y: bar.minY - 12), maxWidth: 200, align: .left)
+                Art.text(ctx, "\(Int((v * 100).rounded()))%", size: 9, weight: .bold, design: .mono, color: Art.c(0xff6b60),
+                         at: CGPoint(x: bar.maxX + 2, y: bar.minY - 12), maxWidth: 60, align: .right)
+            case .trophy:
+                // A dull participation trophy, sad grey confetti drifting past.
+                Art.vGradient(ctx, [Art.c(0x1d1a12), Art.c(0x0b0a07)])
+                for (x, y, a) in specks.prefix(28) {
+                    let yy = (y + CGFloat(t) * 172).truncatingRemainder(dividingBy: 172)
+                    ctx.setFillColor(Art.c(0x8a8a8a, 0.3 + 0.3 * CGFloat(a))); ctx.fill(CGRect(x: x, y: yy, width: 3, height: 3))
+                }
+                let bob = CGFloat(2 * sin(t * tau))
+                Art.sprite(ctx, trophyRows, ["W": Art.c(0x9c8457)], at: CGPoint(x: 20, y: 46 + bob), px: 7)
+                ctx.setFillColor(Art.c(0x4a3f2c)); ctx.fill(CGRect(x: 27, y: 124 + bob, width: 63, height: 10))
+                textX = 100 + (W - 100) / 2; maxW = W - 100 - 18; mainColor = Art.c(0xe9dcc0); subColor = Art.c(0xa79c86)
+            case .bigL:
+                // A giant glowing L, pulsing.
+                Art.vGradient(ctx, [Art.c(0x230a0a), Art.c(0x0a0303)])
+                let pulse = CGFloat(0.5 + 0.5 * sin(t * tau))
+                Art.text(ctx, "L", size: 128 + 8 * pulse, weight: .black, design: .rounded, color: Art.c(0xff4d2e),
+                         at: CGPoint(x: 60, y: H / 2 + 6), glow: Art.c(0xff4d2e, 0.5 + 0.4 * pulse), glowRadius: 18)
+                textX = 118 + (W - 118) / 2; maxW = W - 118 - 16; mainColor = Art.c(0xffe9e4); subColor = Art.c(0xd7a39a)
+            case .tape:
+                // Caution tape scrolling across the top and bottom.
+                Art.fill(ctx, Art.c(0x0f0f0f))
+                func tape(_ y: CGFloat, _ dir: CGFloat) {
+                    let band = CGRect(x: 0, y: y, width: W, height: 20)
+                    ctx.saveGState(); ctx.clip(to: band)
+                    ctx.setFillColor(Art.c(0xffd400)); ctx.fill(band)
+                    ctx.setFillColor(Art.c(0x141414))
+                    let period: CGFloat = 26
+                    var x = -period * 2 + (CGFloat(t) * period * dir).truncatingRemainder(dividingBy: period)
+                    while x < W + period {
+                        let p = CGMutablePath()
+                        p.move(to: CGPoint(x: x, y: y + 20)); p.addLine(to: CGPoint(x: x + 13, y: y + 20))
+                        p.addLine(to: CGPoint(x: x + 26, y: y)); p.addLine(to: CGPoint(x: x + 13, y: y)); p.closeSubpath()
+                        ctx.addPath(p); ctx.fillPath()
+                        x += period
+                    }
+                    ctx.restoreGState()
+                }
+                tape(12, 1); tape(H - 32, -1)
+                mainColor = Art.c(0xffd400); glow = Art.c(0xffd400, 0.3); textY = H / 2 - 9; subDY = 27; design = .plain
+            }
+            if drawMain {
+                if glitch {
+                    Art.text(ctx, text, size: 28, weight: .heavy, design: design, color: Art.c(0xff2e63, 0.7),
+                             at: CGPoint(x: textX - 2.5, y: textY), maxWidth: maxW)
+                    Art.text(ctx, text, size: 28, weight: .heavy, design: design, color: Art.c(0x08d9d6, 0.7),
+                             at: CGPoint(x: textX + 2.5, y: textY + 1), maxWidth: maxW)
+                }
+                Art.text(ctx, text, size: 28, weight: .heavy, design: design, color: mainColor,
+                         at: CGPoint(x: textX, y: textY), glow: glow, glowRadius: 8, kern: 0.5, maxWidth: maxW)
+            }
+            Art.text(ctx, subText, size: 11, weight: .medium, design: subDesign, color: subColor,
+                     at: CGPoint(x: textX, y: textY + subDY), maxWidth: maxW)
+        }
+    }
+
     // MARK: Cute
 
     static let catRows = [
