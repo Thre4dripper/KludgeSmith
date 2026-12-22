@@ -27,7 +27,7 @@ export default defineConfig({
         { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
       ],
       sidebar: [
-        { label: 'Start here', items: ['docs/install'] },
+        { label: 'Start here', items: ['docs/install', 'docs/permissions'] },
       ],
     }),
   ],
