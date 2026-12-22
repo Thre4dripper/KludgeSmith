@@ -12,7 +12,7 @@ struct KludgeSmithApp: App {
             RootView()
                 .environment(model)
                 .environment(updater)
-                .task { if !DevFlags.active { model.start() } }
+                .task { if !DevFlags.active && !DevFlags.noKeyboard { model.start() } }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1440, height: 920)
@@ -26,7 +26,7 @@ struct KludgeSmithApp: App {
         MenuBarExtra {
             MenuBarView()
                 .environment(model)
-                .task { if !DevFlags.active { model.start() } }
+                .task { if !DevFlags.active && !DevFlags.noKeyboard { model.start() } }
         } label: {
             Image(nsImage: MenuBarIcon.image(connected: model.isConnected))
         }
@@ -37,6 +37,8 @@ struct KludgeSmithApp: App {
 /// Dev/test runs (snapshots, self-tests) must never touch a real keyboard from the app's own model.
 enum DevFlags {
     static let active = CommandLine.arguments.contains { ["--snapshot", "--music-snapshots", "--music-selftest", "--music-protest", "--repro-hang"].contains($0) }
+    /// `--no-keyboard`: run the app (UI, updates) without looking for keyboards, e.g. to test updates.
+    static let noKeyboard = CommandLine.arguments.contains("--no-keyboard")
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
