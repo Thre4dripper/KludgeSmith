@@ -111,6 +111,12 @@ struct MenuBarView: View {
                                                set: { v in model.editLighting { $0.setBrightness(v, for: $0.effect) } }),
                                 enabled: p.effect.hasBrightness)
                 }
+            } else if !model.isConnected, let name = model.wirelessName {
+                panel {
+                    Label("\(name) is on Bluetooth", systemImage: "dot.radiowaves.left.and.right").font(.callout.weight(.semibold))
+                    Text("Bluetooth only carries keystrokes. Plug in the USB cable to change lighting, update the screen or use Music Sync. The keyboard keeps its own clock and lighting meanwhile.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             } else if !model.isConnected {
                 panel {
                     Label("Plug the S98 in by USB.", systemImage: "cable.connector").font(.callout).foregroundStyle(.secondary)
@@ -158,7 +164,8 @@ struct MenuBarView: View {
 
     private var subtitle: String {
         if let kb = model.selected { return kb.info.map { "\(kb.name) · fw \($0.firmware)" } ?? "Connecting…" }
-        return model.permissionNeeded ? "Access needed" : "Not connected"
+        if model.permissionNeeded { return "Access needed" }
+        return model.wirelessName != nil ? "On Bluetooth · settings need USB" : "Not connected"
     }
 
     private func panel<C: View>(@ViewBuilder _ c: () -> C) -> some View {
