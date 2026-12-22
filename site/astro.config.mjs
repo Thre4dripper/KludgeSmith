@@ -7,6 +7,8 @@ const REPO = 'https://github.com/Thre4dripper/KludgeSmith';
 
 export default defineConfig({
   site: SITE,
+  // The changelog page imports ../CHANGELOG.md from the repository root.
+  vite: { server: { fs: { allow: ['..'] } } },
   integrations: [
     starlight({
       title: 'KludgeSmith',
@@ -38,6 +40,7 @@ export default defineConfig({
           label: 'Project',
           items: [
             'docs/privacy',
+            { label: 'Changelog', link: '/docs/changelog/' },
           ],
         },
       ],

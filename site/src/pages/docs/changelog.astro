@@ -1,0 +1,18 @@
+---
+// The repository's CHANGELOG.md, rendered in the docs. Its own "# Changelog" heading is left out, since the page
+// title already says it.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { compiledContent } from '../../../../CHANGELOG.md';
+
+const html = (await compiledContent()).replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>/, '');
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Changelog',
+    description: 'Every notable change to KludgeSmith, the macOS app for Royal Kludge keyboards.',
+    editUrl: 'https://github.com/Thre4dripper/KludgeSmith/edit/main/CHANGELOG.md',
+  }}
+>
+  <Fragment set:html={html} />
+</StarlightPage>
