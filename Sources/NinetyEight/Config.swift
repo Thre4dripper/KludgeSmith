@@ -28,6 +28,8 @@ struct Config: Codable, Equatable {
 
     /// Which screen mode is active (nil in files from before modes existed; migrated on launch).
     var screenMode: ScreenMode?
+    /// Library animations shown in turn.
+    var rotation = RotationConfig()
 
     /// Registry ID is not stable across replugs; remember the USB port of the last selected keyboard.
     var lastSelectedLocation: Int?
@@ -52,6 +54,7 @@ struct Config: Codable, Equatable {
         sendStats = (try? c.decodeIfPresent(Bool.self, forKey: .sendStats)) ?? d.sendStats
         dateCard = (try? c.decodeIfPresent(DailyCardConfig.self, forKey: .dateCard)) ?? d.dateCard
         screenMode = try? c.decodeIfPresent(ScreenMode.self, forKey: .screenMode)
+        rotation = (try? c.decodeIfPresent(RotationConfig.self, forKey: .rotation)) ?? d.rotation
         lastSelectedLocation = try? c.decodeIfPresent(Int.self, forKey: .lastSelectedLocation)
     }
 
