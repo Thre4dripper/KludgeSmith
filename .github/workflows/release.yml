@@ -20,10 +20,15 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
-      # All optional. Without them the app is ad-hoc signed (users approve it once).
+      # All optional. Without a certificate the app is ad-hoc signed (users approve it once).
       MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
       MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
       SIGN_IDENTITY: ${{ secrets.SIGN_IDENTITY }}
+      # Notarization: an App Store Connect API key (preferred) ...
+      NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+      # ... or an Apple ID with an app-specific password.
       APPLE_ID: ${{ secrets.APPLE_ID }}
       TEAM_ID: ${{ secrets.TEAM_ID }}
       APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
@@ -42,7 +47,6 @@ jobs:
       - name: Test
         run: swift test
 
-      # Optional: only runs when the Developer ID secrets exist (see README → Releases).
       - name: Import signing certificate
         if: env.MACOS_CERT_P12 != ''
         run: |
@@ -55,11 +59,21 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -s -k ci "$KEYCHAIN"
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
 
+      - name: Notary API key
+        if: env.NOTARY_KEY_P8 != ''
+        run: |
+          echo "$NOTARY_KEY_P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          echo "NOTARY_KEY=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+
       - name: Build app
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           [[ "$GITHUB_REF_TYPE" == "tag" ]] || VERSION="0.0.0-dev"
-          if [[ -n "$MACOS_CERT_P12" && -n "$APPLE_ID" ]]; then export NOTARIZE=1; else unset SIGN_IDENTITY; fi
+          if [[ -z "$MACOS_CERT_P12" ]]; then
+            unset SIGN_IDENTITY
+          elif [[ -n "$NOTARY_KEY_P8" || -n "$APPLE_ID" ]]; then
+            export NOTARIZE=1
+          fi
           VERSION="$VERSION" scripts/build-app.sh
 
       - name: Create draft release
