@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct MenuBarView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @State private var panelSize: CGSize = .zero
 
     var body: some View {
         @Bindable var model = model
@@ -146,7 +147,12 @@ struct MenuBarView: View {
         }
         .padding(16)
         .frame(width: 330)
-        .background(Backdrop().opacity(0.85))
+        .fixedSize(horizontal: false, vertical: true)
+        .background(GeometryReader { g in Color.clear.preference(key: PanelSizeKey.self, value: g.size) })
+        .onPreferenceChange(PanelSizeKey.self) { panelSize = $0 }
+        .background(MenuWindowFitter(size: panelSize))
+        .background(Backdrop().opacity(0.85).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
+        .frame(maxHeight: .infinity, alignment: .top)
         .preferredColorScheme(.dark)
     }
 
@@ -481,6 +487,31 @@ enum Snapshotter {
             }
             window.orderOut(nil)
             window.contentView = nil   // stop its animations
+        }
+    }
+}
+
+private struct PanelSizeKey: PreferenceKey {
+    static let defaultValue: CGSize = .zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
+}
+
+/// The menu-bar window keeps the size it first had (macOS does not shrink it when the content gets
+/// shorter), which left an empty translucent band around the panel. This sizes it to the content,
+/// keeping its top edge under the menu bar.
+private struct MenuWindowFitter: NSViewRepresentable {
+    let size: CGSize
+    func makeNSView(context: Context) -> NSView { NSView() }
+    func updateNSView(_ view: NSView, context: Context) {
+        let size = size
+        DispatchQueue.main.async {
+            guard let window = view.window, size.width > 0, size.height > 0 else { return }
+            let frame = window.frame
+            let content = window.contentRect(forFrameRect: frame)
+            guard abs(content.height - size.height) > 0.5 || abs(content.width - size.width) > 0.5 else { return }
+            var target = window.frameRect(forContentRect: NSRect(origin: content.origin, size: size))
+            target.origin.y = frame.maxY - target.height
+            window.setFrame(target, display: true, animate: false)
         }
     }
 }
