@@ -32,6 +32,8 @@ jobs:
       APPLE_ID: ${{ secrets.APPLE_ID }}
       TEAM_ID: ${{ secrets.TEAM_ID }}
       APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+      # In-app updates: signs appcast.xml (the update feed). The public half is scripts/sparkle-public-key.txt.
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -79,6 +81,17 @@ jobs:
           # A fixed name too, so https://github.com/<repo>/releases/latest/download/KludgeSmith.dmg always works.
           cp "dist/KludgeSmith-$VERSION.dmg" dist/KludgeSmith.dmg
 
+      - name: Update feed
+        if: github.ref_type == 'tag' && env.SPARKLE_PRIVATE_KEY != '' && hashFiles('scripts/sparkle-public-key.txt') != ''
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PLIST=dist/KludgeSmith.app/Contents/Info.plist
+          SHORT=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")
+          BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")
+          swift scripts/sparkle.swift appcast "dist/KludgeSmith-$VERSION.zip" "$SHORT" "$BUILD" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/KludgeSmith-$VERSION.zip" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" dist/appcast.xml
+
       - name: Create draft release
         if: github.ref_type == 'tag'
         env:
@@ -86,7 +99,9 @@ jobs:
         run: |
           PRE=""
           [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--prerelease"
-          gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip \
+          FEED=""
+          [[ -f dist/appcast.xml ]] && FEED="dist/appcast.xml"
+          gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip $FEED \
             --draft $PRE --verify-tag --title "KludgeSmith ${GITHUB_REF_NAME}" --generate-notes
 
       - name: Keep build as artifact
