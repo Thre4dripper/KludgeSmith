@@ -15,7 +15,7 @@ No. KludgeSmith uses macOS's built-in USB HID support. No driver, no admin right
 
 ## Does it work over Bluetooth or the 2.4 GHz dongle?
 
-Settings need the USB cable: over Bluetooth the keyboard only sends keystrokes. Everything you set over USB, including lighting, the key map and the screen image, stays on the keyboard when you go wireless. The app tells you when your keyboard is connected wirelessly.
+Settings need the USB cable: over Bluetooth or the 2.4 GHz dongle the keyboard only sends keystrokes. Everything you set over USB, including lighting, the key map and the screen image, stays on the keyboard when you go wireless. The app tells you when your keyboard is connected wirelessly.
 
 ## Why does it ask for Input Monitoring?
 

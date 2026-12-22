@@ -68,9 +68,9 @@ animation's preview), then choose:
 
 ## When uploads happen
 
-- A due update **waits** while the keyboard is unplugged or on Bluetooth, and goes out as soon as it's back on USB.
+- A due update **waits** while the keyboard is unplugged or wireless, and goes out as soon as it's back on USB.
   Away for days? The daily card is redrawn with that day's date and weather, once.
-- While the keyboard is on Bluetooth, its screen keeps the last card it got, so it can show an old date. Its own
+- While the keyboard is wireless, its screen keeps the last card it got, so it can show an old date. Its own
   clock page stays right.
 - If you unplug the keyboard during an upload, the screen may look half-drawn. The upload finishes by itself when
   you plug back in (a daily card is redrawn for that day), or use **Re-send** on the Overview page or in the menu

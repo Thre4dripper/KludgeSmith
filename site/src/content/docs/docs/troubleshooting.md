@@ -6,7 +6,7 @@ description: Fix common KludgeSmith problems on macOS. Keyboard not detected, In
 ## The keyboard isn't detected
 
 - Connect it with a USB cable that carries data. Charge-only cables don't work.
-- If KludgeSmith says the keyboard is on **Bluetooth**, plug in the cable: settings need USB. See
+- If KludgeSmith says the keyboard is on **Bluetooth** or the **2.4 GHz dongle**, plug in the cable: settings need USB. See
   [Bluetooth and wireless](/docs/wireless/).
 - Check **Input Monitoring** below.
 
@@ -32,7 +32,7 @@ or press **Re-send** on the Overview page or in the menu bar. Only the picture m
 ## The screen still shows an old image
 
 The screen only updates from the **active source** on the Screen page. Check which one is active in the strip at
-the top. Updates also wait while the keyboard is unplugged or on Bluetooth: they go out when it's back on USB.
+the top. Updates also wait while the keyboard is unplugged or wireless: they go out when it's back on USB.
 
 ## The 12-hour clock shows 13:00, or the date changed at noon
 
