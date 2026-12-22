@@ -13,6 +13,7 @@ public enum S98Error: LocalizedError {
     case cancelled
     case unsafe(String)
     case unsupported(String)
+    case unrecognised(id: [UInt8])
 
     public var errorDescription: String? {
         switch self {
@@ -25,6 +26,9 @@ public enum S98Error: LocalizedError {
         case .invalidAnswer(let c): "The keyboard returned no valid data for \(String(format: "0x%02X", c))."
         case .cancelled: "Cancelled."
         case .unsafe(let why), .unsupported(let why): why
+        case .unrecognised(let id):
+            "This keyboard identifies itself as \(id.map { String(format: "%02X", $0) }.joined(separator: " ")), which isn't a known "
+            + "RK S98, so KludgeSmith won't change its settings."
         }
     }
 }
@@ -35,23 +39,45 @@ public enum S98Error: LocalizedError {
 public struct S98Model: Hashable, Sendable {
     public let productID: Int
     public let name: String
+    /// Key layout and factory key maps match the US S98 the app is built and tested on.
     public let verified: Bool
+    /// The 6 bytes the keyboard answers to the info command (0x82), as listed for this model in RK's
+    /// own per-model configuration ("Psd"). nil when not listed: then only the S98 family prefix is checked.
+    public let identity: [UInt8]?
+
+    public init(productID: Int, name: String, verified: Bool, identity: [UInt8]?) {
+        self.productID = productID
+        self.name = name
+        self.verified = verified
+        self.identity = identity
+    }
+
+    private static func id(_ last: UInt8) -> [UInt8] { [0x06, 0, 0, 0, 0, last] }
 
     public static let all: [S98Model] = [
-        .init(productID: 0x01AF, name: "RK S98", verified: true),
-        .init(productID: 0x0223, name: "RK S98 TH", verified: false),
-        .init(productID: 0x0230, name: "RK S98 RU", verified: false),
-        .init(productID: 0x022F, name: "RK S98 JP", verified: false),
-        .init(productID: 0x022B, name: "RK S98 ES", verified: false),
-        .init(productID: 0x0241, name: "RK S98 FR", verified: false),
-        .init(productID: 0x0240, name: "RK S98 KR", verified: false),
-        .init(productID: 0x023F, name: "RK S98 TC", verified: false),
-        .init(productID: 0x0224, name: "RK S98 DE", verified: false),
-        .init(productID: 0x021E, name: "RK S98 POR", verified: false),
+        .init(productID: 0x01AF, name: "RK S98", verified: true, identity: id(0x23)),
+        .init(productID: 0x0223, name: "RK S98 TH", verified: false, identity: id(0x6D)),
+        .init(productID: 0x0230, name: "RK S98 RU", verified: false, identity: id(0x74)),
+        .init(productID: 0x022F, name: "RK S98 JP", verified: false, identity: id(0x73)),
+        .init(productID: 0x022B, name: "RK S98 ES", verified: false, identity: id(0x72)),
+        .init(productID: 0x0241, name: "RK S98 FR", verified: false, identity: id(0x79)),
+        .init(productID: 0x0240, name: "RK S98 KR", verified: false, identity: id(0x78)),
+        .init(productID: 0x023F, name: "RK S98 TC", verified: false, identity: id(0x77)),
+        .init(productID: 0x0224, name: "RK S98 DE", verified: false, identity: id(0x6E)),
+        .init(productID: 0x021E, name: "RK S98 POR", verified: false, identity: nil),
     ]
 
     public static func forProduct(_ pid: Int) -> S98Model {
-        all.first { $0.productID == pid } ?? .init(productID: pid, name: "RK S98", verified: false)
+        all.first { $0.productID == pid } ?? .init(productID: pid, name: "RK S98", verified: false, identity: nil)
+    }
+
+    /// Does an info answer prove this is the expected keyboard? USB IDs alone don't: other brands
+    /// reuse RK's vendor and product IDs, and a write meant for an S98 could damage their settings.
+    public func accepts(_ info: DeviceInfo) -> Bool {
+        let got = info.idBytes
+        guard got.count == 6 else { return false }
+        if let identity { return got == identity }
+        return got[0] == 0x06 && got[1...4].allSatisfy { $0 == 0 }   // S98 family, exact ID unknown
     }
 }
 
@@ -69,6 +95,8 @@ public final class S98Connection: @unchecked Sendable, Identifiable {
     private let ackLock = NSCondition()
     private var acks: [[UInt8]] = []
     private var closed = false
+    /// Set once the keyboard's info answer matched its model. Nothing is written before that.
+    private var identityConfirmed = false
 
     fileprivate init(device: IOHIDDevice, id: UInt64, productID: Int, locationID: Int) {
         self.device = device
@@ -142,9 +170,22 @@ public final class S98Connection: @unchecked Sendable, Identifiable {
         return Array(buf.prefix(len))
     }
 
+    /// Read the keyboard's info and check its identity before anything may be written (call on `ioQueue`).
+    public func identify() throws -> DeviceInfo {
+        let info = DeviceInfo(raw: try read(S98Protocol.getInfo(), length: 10))
+        guard model.accepts(info) else { throw S98Error.unrecognised(id: info.idBytes) }
+        identityConfirmed = true
+        return info
+    }
+
+    private func requireIdentity() throws {
+        guard identityConfirmed else { throw S98Error.unsafe("The keyboard hasn't been identified yet, so nothing was written.") }
+    }
+
     /// Send a write command and wait for its ack (call on `ioQueue`). Returns the ack status.
     @discardableResult
     public func write(_ packet: [UInt8], timeout: TimeInterval = 1.0, retries: Int = 2) throws -> UInt8 {
+        try requireIdentity()
         var attempt = 0
         while true {
             clearAcks()
@@ -158,6 +199,7 @@ public final class S98Connection: @unchecked Sendable, Identifiable {
 
     /// Send a packet that the keyboard doesn't acknowledge (live music frames). Call on `ioQueue`.
     public func send(_ packet: [UInt8]) throws {
+        try requireIdentity()
         try setFeature(packet)
     }
 

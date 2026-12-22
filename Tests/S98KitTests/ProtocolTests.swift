@@ -120,3 +120,27 @@ final class MusicFrameTests: XCTestCase {
         XCTAssertEqual(Array(p[(7 + 375)..<(7 + 378)]), [0, 255, 7])
     }
 }
+
+final class IdentityTests: XCTestCase {
+    private func info(_ id: [UInt8]) -> DeviceInfo { DeviceInfo(raw: id + [0, 0, 0x21, 0x17]) }
+
+    func testUSS98AcceptsOnlyItsOwnID() {
+        let s98 = S98Model.forProduct(0x01AF)
+        XCTAssertTrue(s98.accepts(info([6, 0, 0, 0, 0, 0x23])))        // read from a real S98 (fw 2117)
+        XCTAssertFalse(s98.accepts(info([6, 0, 0, 0, 0, 0x2C])))       // the ISO S98's ID
+        XCTAssertFalse(s98.accepts(info([3, 0, 0, 0, 0, 0x23])))       // another RK family
+        XCTAssertFalse(s98.accepts(DeviceInfo(raw: [6, 0, 0])))         // short answer
+    }
+
+    func testUnlistedModelNeedsTheS98FamilyPrefix() {
+        let unknown = S98Model.forProduct(0x021E)                       // no ID in RK's tables
+        XCTAssertTrue(unknown.accepts(info([6, 0, 0, 0, 0, 0x99])))
+        XCTAssertFalse(unknown.accepts(info([0x0A, 0, 0, 0, 0, 0x99])))
+        XCTAssertFalse(unknown.accepts(info([6, 1, 0, 0, 0, 0x99])))
+    }
+
+    func testEveryListedModelHasADistinctID() {
+        let ids = S98Model.all.compactMap(\.identity)
+        XCTAssertEqual(Set(ids.map { $0.map(String.init).joined(separator: ",") }).count, ids.count)
+    }
+}

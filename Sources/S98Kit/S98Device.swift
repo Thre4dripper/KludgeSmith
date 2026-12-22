@@ -24,8 +24,9 @@ public final class S98Device: @unchecked Sendable, Identifiable {
 
     // MARK: Reads
 
+    /// Reads the device info and confirms the keyboard's identity; writes are refused until this succeeds.
     public func info() async throws -> DeviceInfo {
-        try await run { DeviceInfo(raw: try self.transport.read(S98Protocol.getInfo(), length: 10)) }
+        try await run { try self.transport.identify() }
     }
 
     public func profile() async throws -> Profile {
