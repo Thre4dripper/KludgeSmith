@@ -76,6 +76,8 @@ jobs:
             export NOTARIZE=1
           fi
           VERSION="$VERSION" scripts/build-app.sh
+          # A fixed name too, so https://github.com/<repo>/releases/latest/download/KludgeSmith.dmg always works.
+          cp "dist/KludgeSmith-$VERSION.dmg" dist/KludgeSmith.dmg
 
       - name: Create draft release
         if: github.ref_type == 'tag'
