@@ -1,0 +1,108 @@
+name: ⌨️ Keyboard support
+description: Ask for KludgeSmith to support another Royal Kludge keyboard, or report on an S98 version that isn't verified yet.
+title: "[Keyboard]: "
+labels: ["keyboard support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        New keyboards are added carefully: each one starts as *experimental* and is only marked verified after someone has tested it on the real board. If you own the keyboard, you're the most useful person here!
+
+        **Please don't try commands on your keyboard by hand** to fill this in. Everything below can be found without sending anything to it.
+
+  - type: input
+    id: model
+    attributes:
+      label: Keyboard model
+      description: The exact model name and layout, as on the box or the label underneath.
+      placeholder: "RK S98 ISO, RK N80, RK M75 …"
+    validations:
+      required: true
+
+  - type: input
+    id: usb-id
+    attributes:
+      label: USB vendor and product ID
+      description: |
+        Plug the keyboard in **by USB cable**, then either open **System Information → USB** and select the keyboard, or run this in Terminal:
+        `ioreg -p IOUSB -l | grep -A12 -i royal`
+        RK keyboards use vendor ID `0x258a`. If the keyboard is already listed in KludgeSmith, the **USB ID** row on its Keyboard page shows this too.
+      placeholder: "258a:01bf"
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version
+      description: From RK's own software, or the "Firmware" row on KludgeSmith's Keyboard page if the keyboard shows up there. Leave blank if you don't know.
+      placeholder: "2117"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: connections
+    attributes:
+      label: Connection types the keyboard has
+      options:
+        - label: USB cable
+        - label: Bluetooth
+        - label: 2.4 GHz dongle
+
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Does it have a screen?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: screen-size
+    attributes:
+      label: Screen size
+      description: If it has a screen and you know its resolution or size. The S98's is 320 × 172.
+      placeholder: "320 × 172"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: knob
+    attributes:
+      label: Does it have a knob (rotary encoder)?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: info-read
+    attributes:
+      label: KludgeSmith's info read
+      description: |
+        If KludgeSmith already lists the keyboard, copy the **This keyboard** box from its Keyboard page (Model, Firmware, USB ID, ID bytes, Support), or paste any message the app showed about it.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: tester
+    attributes:
+      label: Testing
+      options:
+        - label: I'm willing to test experimental builds on this keyboard and report back.
+        - label: I searched existing issues and didn't find a request for this keyboard.
+          required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Features you care about most, links to the keyboard's product page, photos of the label, anything that helps.
+    validations:
+      required: false
