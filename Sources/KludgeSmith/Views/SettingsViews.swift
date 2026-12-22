@@ -99,7 +99,7 @@ struct DeviceView: View {
                                                  set: { v in model.editLighting { $0.wasdArrowSwap = v } }))
                             .toggleStyle(.switch).labelsHidden()
                     }
-                    SettingRow(symbol: "moon.zzz", title: "Light sleep", subtitle: "Turn the lighting off after the keyboard is idle.") {
+                    SettingRow(symbol: "moon.zzz", title: "Light sleep", subtitle: "Turn the lighting off after the keyboard is idle. Only when wireless: on the USB cable the lights stay on.") {
                         Picker("", selection: Binding(get: { model.profile?.sleepMinutes ?? 5 },
                                                       set: { v in model.editLighting { $0.sleepMinutes = v } })) {
                             ForEach(sleepOptions, id: \.1) { Text($0.0).tag($0.1) }
