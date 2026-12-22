@@ -26,9 +26,23 @@ struct ConnectView: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
 
+            if let name = model.wirelessName {
+                Card {
+                    HStack(alignment: .top, spacing: 12) {
+                        IconBadge(symbol: "dot.radiowaves.left.and.right", size: 34)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(name) is connected over Bluetooth").font(.callout.weight(.semibold))
+                            Text("Over Bluetooth the keyboard only sends keystrokes; its firmware has no settings channel there. Plug in the cable to change lighting, update the screen or use Music Sync. You can keep typing wirelessly afterwards: the clock, lighting and screen image stay on the keyboard.")
+                                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .frame(maxWidth: 900)
+            }
+
             HStack(alignment: .top, spacing: 16) {
                 step(1, "cable.connector", "Use a data cable", "Charge-only USB cables don't carry data.")
-                step(2, "bolt.horizontal", "Wired connection", "Settings work over the cable, not Bluetooth or the 2.4 GHz dongle.")
+                step(2, "bolt.horizontal", "Wired connection", "The S98 only accepts settings over the cable. Bluetooth carries keystrokes only.")
                 step(3, "rectangle.on.rectangle", "More than one?", "Plug in several S98s and switch between them in the sidebar.")
             }
             .frame(maxWidth: 900)
