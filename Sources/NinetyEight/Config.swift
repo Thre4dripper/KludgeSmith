@@ -26,6 +26,9 @@ struct Config: Codable, Equatable {
     // Daily card on the screen's picture page (key kept as "dateCard" for older files)
     var dateCard = DailyCardConfig()
 
+    /// Which screen mode is active (nil in files from before modes existed; migrated on launch).
+    var screenMode: ScreenMode?
+
     /// Registry ID is not stable across replugs; remember the USB port of the last selected keyboard.
     var lastSelectedLocation: Int?
 
@@ -48,6 +51,7 @@ struct Config: Codable, Equatable {
         sendVolume = (try? c.decodeIfPresent(Bool.self, forKey: .sendVolume)) ?? d.sendVolume
         sendStats = (try? c.decodeIfPresent(Bool.self, forKey: .sendStats)) ?? d.sendStats
         dateCard = (try? c.decodeIfPresent(DailyCardConfig.self, forKey: .dateCard)) ?? d.dateCard
+        screenMode = try? c.decodeIfPresent(ScreenMode.self, forKey: .screenMode)
         lastSelectedLocation = try? c.decodeIfPresent(Int.self, forKey: .lastSelectedLocation)
     }
 

@@ -212,8 +212,9 @@ struct ArtDetail: View {
                     .font(.callout).foregroundStyle(.secondary)
                     Button {
                         let data = frames.compactMap(ScreenImage.rgb565)
+                        let model = model
                         model.uploadScreen(frames: data, delayMs: ScreenImage.delay(forFrameMs: msPerFrame), label: preset.title,
-                                           preview: frames, previewMs: msPerFrame)
+                                           preview: frames, previewMs: msPerFrame) { model.config.screenMode = .library }
                     } label: { Label("Upload to keyboard", systemImage: "arrow.up.circle.fill") }
                         .buttonStyle(.pill(.primary, expand: true))
                         .disabled(frames.isEmpty || rendering || model.isUploading)
@@ -354,7 +355,10 @@ struct CustomImageView: View {
         let rendered = p.indices.compactMap { i in ScreenImage.render(s.frames[i], zoom: zoom, offset: off) }
         let frames = rendered.compactMap(ScreenImage.rgb565)
         guard !frames.isEmpty else { return }
+        let model = model
         model.uploadScreen(frames: frames, delayMs: frames.count > 1 ? ScreenImage.delay(forFrameMs: p.msPerFrame) : 0,
-                           label: fileName.isEmpty ? "Your image" : fileName, preview: rendered, previewMs: max(p.msPerFrame, 200))
+                           label: fileName.isEmpty ? "Your image" : fileName, preview: rendered, previewMs: max(p.msPerFrame, 200)) {
+            model.config.screenMode = .custom
+        }
     }
 }

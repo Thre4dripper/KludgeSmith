@@ -90,6 +90,13 @@ final class AppModel {
     init() {
         // One-time migration: the first versions stored a flat per-key design.
         if config.layers == nil { config.layers = LayerStack.from(config.perKey) }
+        // Screen modes arrived later: infer the active one from what was last uploaded.
+        if config.screenMode == nil {
+            let t = config.screenTitle
+            if t == nil || t == "Daily card" { config.screenMode = config.dateCard.enabled ? .card : .library }
+            else if ArtLibrary.all.contains(where: { $0.title == t }) { config.screenMode = .library }
+            else { config.screenMode = .custom }
+        }
         if let src = ScreenImage.load(ConfigStore.screenPreviewURL) {
             screenPreview = src.frames
             screenPreviewMs = max(100, src.durationsMs.first ?? 200)
@@ -204,7 +211,7 @@ final class AppModel {
                 uploadScreen(frames: pending.frames, delayMs: pending.delayMs, label: pending.label,
                              preview: pending.preview, previewMs: pending.previewMs, onSuccess: pending.onSuccess)
             } else {
-                await dailyDateCardIfNeeded()
+                await screenScheduleIfNeeded()
             }
             if screenPreview.isEmpty, config.dateCard.lastUploadedAt != nil {
                 await refreshWeather()
@@ -407,7 +414,7 @@ final class AppModel {
                 guard let self else { return }
                 if self.config.clockSync { await self.syncClockAll() }
                 await self.refreshProfilesQuietly()
-                await self.dailyDateCardIfNeeded()
+                await self.screenScheduleIfNeeded()
                 self.scheduleClock()
             }
         }
@@ -428,7 +435,7 @@ final class AppModel {
         if waitingForWake, keyIdleSeconds < 4 {
             // A key was pressed: the keyboard's lights and screen are back on.
             waitingForWake = false
-            Task { await dailyDateCardIfNeeded() }
+            Task { await screenScheduleIfNeeded() }
         }
         guard config.clockSync, config.sendVolume, !keyboards.isEmpty else { return }
         let v = stats.volume()
@@ -554,7 +561,7 @@ final class AppModel {
     /// Upload the card when it's due (once a day by default, gentle on the keyboard's flash).
     func dailyDateCardIfNeeded() async {
         let c = config.dateCard
-        guard !readOnly, c.enabled, isConnected, !isUploading else { return }
+        guard !readOnly, screenMode == .card, c.enabled, isConnected, !isUploading else { return }
         let now = Date()
         // Files from the first version only recorded the day.
         if c.lastUploadedAt == nil, let day = c.lastUploadedDay {
@@ -580,6 +587,21 @@ final class AppModel {
         uploadScreen(frames: frames, delayMs: delay, label: "Daily card", preview: images,
                      previewMs: frames.count > 1 ? DailyCardRenderer.frameMs : 1000) { [weak self] in
             self?.config.dateCard.lastUploadedAt = Date()
+            self?.config.screenMode = .card
+        }
+    }
+
+    // MARK: Screen modes
+
+    /// The active screen mode (only its automatic updates run).
+    var screenMode: ScreenMode { config.screenMode ?? .card }
+
+    /// Run the active mode's automatic update. Called every minute, when the keyboard is plugged in
+    /// and when it wakes; does nothing while the keyboard is unplugged, so a due change just waits.
+    func screenScheduleIfNeeded() async {
+        switch screenMode {
+        case .card: await dailyDateCardIfNeeded()
+        case .library, .custom: break
         }
     }
 }
