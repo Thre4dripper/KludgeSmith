@@ -105,8 +105,28 @@ may have to grant it again after each rebuild.
 | `scripts/build-app.sh` | Builds the universal `.app`, signs, notarizes and packages the `.dmg` and `.zip`. |
 | `scripts/make-icon.swift` | Draws the app icon. |
 | `scripts/sparkle.swift` | Creates the update signing key and writes the signed appcast. |
+| `scripts/make-assets.sh` | Regenerates the screenshots, GIFs, icons and social images used by the README and website. |
+| `site/` | The website and docs ([Astro](https://astro.build) + [Starlight](https://starlight.astro.build)), deployed to Cloudflare Workers. |
 | `tools/gen_layout.py` | Regenerates the layout JSON from the vendor's files on your own machine. |
-| `.github/workflows/` | `ci.yml` (build and test every push and PR) and `release.yml` (tags → draft releases). |
+| `.github/workflows/` | `ci.yml` (build and test every push and PR), `site.yml` (check and build the website) and `release.yml` (tags → draft releases). |
+
+## 🌐 Website and docs
+
+The website at [kludgesmith.ijlalahmad.dev](https://kludgesmith.ijlalahmad.dev) lives in `site/`. The home page is
+built from Astro components, and the docs under `/docs/` are Markdown files in `site/src/content/docs/docs/`,
+rendered by Starlight. To fix or add a docs page, edit or add a Markdown file there and list it in the sidebar in
+`site/astro.config.mjs`.
+
+```sh
+cd site
+pnpm install
+pnpm dev        # http://localhost:4321, reloads as you edit
+pnpm check      # type-check
+pnpm build      # → site/dist
+```
+
+Cloudflare builds and deploys the site from `main`; pull requests are checked by `site.yml`. Screenshots come from
+`scripts/make-assets.sh`, so please don't edit images in `site/src/assets/` by hand.
 
 ## ⌨️ Adding another RK keyboard
 
