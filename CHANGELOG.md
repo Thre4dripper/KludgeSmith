@@ -18,8 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - CI builds and tests every push and pull request.
 - Pushing a `v*` tag builds the universal app and creates a draft GitHub Release with the DMG, the zip, a
   fixed-name `KludgeSmith.dmg` for "latest" download links and the signed update feed.
-- Website at [kludgesmith.ijlalahmad.dev](https://kludgesmith.ijlalahmad.dev), published from `site/` with
-  GitHub Pages.
+- Website and docs at [kludgesmith.ijlalahmad.dev](https://kludgesmith.ijlalahmad.dev), built with Astro and
+  Starlight from `site/` and deployed to Cloudflare Workers: a home page, 15 docs pages with search, a sitemap and
+  the changelog.
 - `scripts/make-assets.sh` regenerates the README and website images from the app itself, using `--demo`
   snapshots that show no personal settings.
 - `--no-keyboard` runs the app without looking for keyboards (UI work, update testing).
