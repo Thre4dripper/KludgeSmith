@@ -207,8 +207,14 @@ final class AppModel {
             if let pending = interruptedUpload {
                 // The cable came out during an upload: finish it now that the keyboard is back.
                 interruptedUpload = nil
-                uploadScreen(frames: pending.frames, delayMs: pending.delayMs, label: pending.label,
-                             preview: pending.preview, previewMs: pending.previewMs, onSuccess: pending.onSuccess)
+                if pending.label == "Daily card" {
+                    // Redraw it rather than finishing the old copy, which has the date and weather of
+                    // when it was cut off (the keyboard may have been away for days).
+                    await uploadDateCard()
+                } else {
+                    uploadScreen(frames: pending.frames, delayMs: pending.delayMs, label: pending.label,
+                                 preview: pending.preview, previewMs: pending.previewMs, onSuccess: pending.onSuccess)
+                }
             } else {
                 await screenScheduleIfNeeded()
             }

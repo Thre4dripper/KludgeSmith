@@ -73,6 +73,7 @@ animation's preview), then choose:
 - While the keyboard is on Bluetooth, its screen keeps the last card it got, so it can show an old date. Its own
   clock page stays right.
 - If you unplug the keyboard during an upload, the screen may look half-drawn. The upload finishes by itself when
-  you plug back in, or use **Re-send** on the Overview page or in the menu bar.
+  you plug back in (a daily card is redrawn for that day), or use **Re-send** on the Overview page or in the menu
+  bar.
 - Uploads are written to the keyboard's memory, so the schedules are deliberately gentle. Once a day is no concern
   at all.

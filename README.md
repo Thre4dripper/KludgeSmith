@@ -106,7 +106,7 @@ Talking to hardware deserves care, so these rules live in the code, not in good 
 - 🧠 **Gentle on memory.** Settings are read, edited and written back in one validated step. Animations and Music
   Sync use a live channel the keyboard never stores.
 - ⏳ **Polite uploads.** Screen uploads are user-initiated or scheduled and wait while the keyboard is unplugged. An
-  upload cut short by unplugging finishes when you reconnect.
+  upload cut short by unplugging finishes when you reconnect, and a daily card is redrawn for that day.
 
 <details>
 <summary><b>🔧 How it works</b> (the protocol)</summary>
