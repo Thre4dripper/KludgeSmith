@@ -1,0 +1,26 @@
+---
+import BrandIcon from './BrandIcon.astro';
+import { LINKS } from '../data/site';
+
+const links = [
+  { href: '/#features', label: 'Features' },
+  { href: '/#screen', label: 'Screen' },
+  { href: '/#music', label: 'Music Sync' },
+  { href: '/#keyboards', label: 'Keyboards' },
+];
+---
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="KludgeSmith home">
+      <img src="/favicon-64.png" width="34" height="34" alt="" />KludgeSmith
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      {links.map((l) => <a href={l.href}>{l.label}</a>)}
+    </nav>
+    <a class="btn ghost" href={LINKS.source}>
+      <BrandIcon name="github" />
+      GitHub
+    </a>
+  </div>
+</header>
