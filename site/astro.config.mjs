@@ -28,6 +28,10 @@ export default defineConfig({
       ],
       sidebar: [
         { label: 'Start here', items: ['docs/install', 'docs/permissions'] },
+        {
+          label: 'Guides',
+          items: ['docs/lighting'],
+        },
       ],
     }),
   ],
