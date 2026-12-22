@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-23
+
 ### Added
 
 - Recognises the 2.4 GHz dongle: instead of "Not connected", the app says the keyboard is on the dongle and that
@@ -87,6 +89,7 @@ The first public version.
   `0x82` must match its model. USB IDs alone aren't trusted, because other brands reuse RK's.
 - Updates are checked against an EdDSA signature before they're installed.
 
-[Unreleased]: https://github.com/Thre4dripper/KludgeSmith-MacApp/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Thre4dripper/KludgeSmith-MacApp/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/Thre4dripper/KludgeSmith-MacApp/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Thre4dripper/KludgeSmith-MacApp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Thre4dripper/KludgeSmith-MacApp/releases/tag/v0.1.0
