@@ -29,8 +29,13 @@ BIN_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
 
 echo "▸ Assembling $APP"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
+# Sparkle (updates). Its XPC services are only needed by sandboxed apps, so they are left out.
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+ditto "$BIN_DIR/Sparkle.framework" "$SPARKLE"
+rm -rf "$SPARKLE/Versions/B/XPCServices" "$SPARKLE/XPCServices"
+install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/$APP_NAME"
 cp Sources/S98Kit/Resources/s98_layout.json "$APP/Contents/Resources/"
 
 ICONSET="$DIST/AppIcon.iconset"
@@ -63,8 +68,16 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 echo "▸ Signing"
+# Sparkle's helpers are signed first, inside out, with the same identity as the app.
+sign_sparkle() {   # $1 = identity, then extra codesign flags
+  local id="$1"; shift
+  codesign --force "$@" --sign "$id" "$SPARKLE/Versions/B/Autoupdate"
+  codesign --force "$@" --sign "$id" "$SPARKLE/Versions/B/Updater.app"
+  codesign --force "$@" --sign "$id" "$SPARKLE"
+}
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
   # Developer ID: hardened runtime (required for notarization) with the app's entitlements.
+  sign_sparkle "$SIGN_IDENTITY" --options runtime --timestamp
   codesign --force --options runtime --timestamp --entitlements scripts/KludgeSmith.entitlements \
     --sign "$SIGN_IDENTITY" "$APP"
 else
@@ -77,8 +90,10 @@ else
   fi
   if [[ -n "$LOCAL_ID" ]]; then
     echo "  using local signing identity ${LOCAL_ID:0:8}…"
+    sign_sparkle "$LOCAL_ID"
     codesign --force --sign "$LOCAL_ID" "$APP"
   else
+    sign_sparkle -
     codesign --force --sign - "$APP"   # ad-hoc: runs on this Mac; others approve it once
   fi
 fi
