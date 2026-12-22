@@ -147,7 +147,7 @@ struct AppSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            PageHeader(title: "App Settings", subtitle: "NinetyEight itself.")
+            PageHeader(title: "App Settings", subtitle: "KludgeSmith itself.")
 
             HStack(alignment: .top, spacing: 18) {
                 Card("General", symbol: "gearshape") {
@@ -167,7 +167,7 @@ struct AppSettingsView: View {
                     HStack(spacing: 14) {
                         AppIconView(size: 64)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("NinetyEight").font(.system(.title2, design: .rounded).weight(.bold))
+                            Text("KludgeSmith").font(.system(.title2, design: .rounded).weight(.bold))
                             Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")")
                                 .font(.callout).foregroundStyle(.secondary)
                         }

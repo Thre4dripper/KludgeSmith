@@ -1,7 +1,7 @@
 name: Release
 
 # Push a tag like v0.2.0 → builds the universal app, runs the tests and
-# publishes NinetyEight-<version>.dmg and .zip on a GitHub Release.
+# publishes KludgeSmith-<version>.dmg and .zip on a GitHub Release.
 on:
   push:
     tags: ["v*"]
@@ -60,12 +60,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip \
-            --title "NinetyEight ${GITHUB_REF_NAME}" --generate-notes
+            --title "KludgeSmith ${GITHUB_REF_NAME}" --generate-notes
 
       - name: Keep build as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NinetyEight
+          name: KludgeSmith
           path: |
             dist/*.dmg
             dist/*.zip

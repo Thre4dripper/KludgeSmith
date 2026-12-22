@@ -5,7 +5,7 @@ import CoreGraphics
 import os
 import S98Kit
 
-let log = Logger(subsystem: "com.ninetyeight.app", category: "app")
+let log = Logger(subsystem: "dev.ijlalahmad.kludgesmith", category: "app")
 
 /// One connected keyboard and what we know about it.
 @MainActor

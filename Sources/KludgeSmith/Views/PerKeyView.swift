@@ -56,7 +56,7 @@ struct PerKeyEditor: View {
             }
         }
         .onAppear { if activeID == nil { activeID = stack.layers.first?.id } }
-        .onReceive(NotificationCenter.default.publisher(for: .init("NinetyEight.debugSelect"))) { n in
+        .onReceive(NotificationCenter.default.publisher(for: .init("KludgeSmith.debugSelect"))) { n in
             if let keys = n.object as? Set<Int> { selection = keys }
         }
     }

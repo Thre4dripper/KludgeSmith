@@ -19,7 +19,7 @@ struct InputDevice: Identifiable, Hashable {
         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &ids) == noErr else { return [] }
         return ids.compactMap { id in
             let ch = inputChannels(id)
-            guard ch > 0, let uid = string(id, kAudioDevicePropertyDeviceUID), !uid.hasPrefix("ninetyeight.") else { return nil }
+            guard ch > 0, let uid = string(id, kAudioDevicePropertyDeviceUID), !uid.hasPrefix("kludgesmith.") else { return nil }
             return InputDevice(id: id, uid: uid, name: string(id, kAudioObjectPropertyName) ?? "Input \(id)", channels: ch)
         }
     }
@@ -59,7 +59,7 @@ final class AudioCapture: @unchecked Sendable {
         var errorDescription: String? {
             switch self {
             case .unsupported: "System audio capture needs macOS 14.2 or newer."
-            case .tap(let s): "Couldn't tap system audio (\(s)). Allow NinetyEight under Privacy & Security ▸ Screen & System Audio Recording."
+            case .tap(let s): "Couldn't tap system audio (\(s)). Allow KludgeSmith under Privacy & Security ▸ Screen & System Audio Recording."
             case .aggregate(let s): "Couldn't set up the audio tap device (\(s))."
             case .io(let s): "Couldn't start audio capture (\(s))."
             case .mic(let m): "Microphone: \(m)"
@@ -77,7 +77,7 @@ final class AudioCapture: @unchecked Sendable {
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
     private var engines: [AVAudioEngine] = []
-    private let queue = DispatchQueue(label: "ninetyeight.audio", qos: .userInteractive)
+    private let queue = DispatchQueue(label: "kludgesmith.audio", qos: .userInteractive)
 
     func start(_ source: Source, mics: [InputDevice] = []) throws {
         stop()
@@ -119,7 +119,7 @@ final class AudioCapture: @unchecked Sendable {
     private func startSystemTap() throws {
         let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
         desc.uuid = UUID()
-        desc.name = "NinetyEight music sync"
+        desc.name = "KludgeSmith music sync"
         desc.isPrivate = true
         desc.muteBehavior = .unmuted
         var tap = AudioObjectID(kAudioObjectUnknown)
@@ -136,8 +136,8 @@ final class AudioCapture: @unchecked Sendable {
         }
 
         var agg: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "NinetyEight Music Tap",
-            kAudioAggregateDeviceUIDKey: "ninetyeight.tap.\(UUID().uuidString)",
+            kAudioAggregateDeviceNameKey: "KludgeSmith Music Tap",
+            kAudioAggregateDeviceUIDKey: "kludgesmith.tap.\(UUID().uuidString)",
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceIsStackedKey: false,
             kAudioAggregateDeviceTapAutoStartKey: true,

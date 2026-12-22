@@ -1,16 +1,16 @@
 import Foundation
 
 /// Detects when the main thread stops responding and saves a stack sample of the whole app to
-/// ~/Library/Logs/NinetyEight/hang-<time>.txt (once per freeze), so hangs can be diagnosed.
+/// ~/Library/Logs/KludgeSmith/hang-<time>.txt (once per freeze), so hangs can be diagnosed.
 final class StallWatchdog: @unchecked Sendable {
     static let shared = StallWatchdog()
-    private let queue = DispatchQueue(label: "ninetyeight.watchdog", qos: .utility)
+    private let queue = DispatchQueue(label: "kludgesmith.watchdog", qos: .utility)
     private var lastPong = Date()
     private var reported = false
     private let lock = NSLock()
 
     static var logDirectory: URL {
-        FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Logs/NinetyEight", isDirectory: true)
+        FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Logs/KludgeSmith", isDirectory: true)
     }
 
     func start(threshold: TimeInterval = 3) {

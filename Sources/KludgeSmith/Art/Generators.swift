@@ -67,7 +67,7 @@ enum Gen {
     }
 
     static func terminal(_ color: UInt32) -> Draw {
-        let lines = ["S98 BIOS v2117 — (c) NinetyEight", "> keys ............ 98 OK", "> rgb matrix ...... OK",
+        let lines = ["S98 BIOS v2117 — (c) KludgeSmith", "> keys ............ 98 OK", "> rgb matrix ...... OK",
                      "> screen 320x172 .. OK", "> clock sync ...... OK", "> loading profile", "READY"]
         let total = lines.reduce(0) { $0 + $1.count }
         return { ctx, t in

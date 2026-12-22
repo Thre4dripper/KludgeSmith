@@ -22,7 +22,7 @@ struct ConnectView: View {
 
             VStack(spacing: 10) {
                 Text("Connect your S98").font(.system(size: 30, weight: .bold, design: .rounded))
-                Text("Plug the keyboard into this Mac with a USB cable. NinetyEight finds it automatically.")
+                Text("Plug the keyboard into this Mac with a USB cable. KludgeSmith finds it automatically.")
                     .font(.callout).foregroundStyle(.secondary)
             }
 
@@ -83,20 +83,20 @@ struct PermissionView: View {
             }
             VStack(spacing: 10) {
                 Text("Allow keyboard access").font(.system(size: 30, weight: .bold, design: .rounded))
-                Text("Your S98 is plugged in, but macOS needs your OK before NinetyEight can talk to it.")
+                Text("Your S98 is plugged in, but macOS needs your OK before KludgeSmith can talk to it.")
                     .font(.callout).foregroundStyle(.secondary)
             }
 
             Card {
                 VStack(alignment: .leading, spacing: 14) {
                     numbered(1, "Click **Open Privacy & Security** below.")
-                    numbered(2, "Under **Input Monitoring**, turn on **NinetyEight**.")
-                    numbered(3, "Come back here. NinetyEight notices on its own, or click **Relaunch** if macOS asks.")
-                    Label("Already switched on but this screen stays? That entry belongs to an older copy of the app. Select NinetyEight in the list, remove it with **–**, then click **Relaunch** and allow it again.",
+                    numbered(2, "Under **Input Monitoring**, turn on **KludgeSmith**.")
+                    numbered(3, "Come back here. KludgeSmith notices on its own, or click **Relaunch** if macOS asks.")
+                    Label("Already switched on but this screen stays? That entry belongs to an older copy of the app. Select KludgeSmith in the list, remove it with **–**, then click **Relaunch** and allow it again.",
                           systemImage: "exclamationmark.triangle")
                         .font(.caption).foregroundStyle(.orange)
                     Divider().opacity(0.4)
-                    Label("Why Input Monitoring? The S98's settings channel shares a USB interface with its keys, and macOS protects that whole interface. NinetyEight only listens for the keyboard's replies and ignores everything you type.",
+                    Label("Why Input Monitoring? The S98's settings channel shares a USB interface with its keys, and macOS protects that whole interface. KludgeSmith only listens for the keyboard's replies and ignores everything you type.",
                           systemImage: "info.circle")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -106,7 +106,7 @@ struct PermissionView: View {
             HStack(spacing: 12) {
                 Button { model.openPrivacySettings() } label: { Label("Open Privacy & Security", systemImage: "gearshape.fill") }
                     .buttonStyle(.pillPrimary)
-                Button { model.relaunch() } label: { Label("Relaunch NinetyEight", systemImage: "arrow.clockwise") }
+                Button { model.relaunch() } label: { Label("Relaunch KludgeSmith", systemImage: "arrow.clockwise") }
                     .buttonStyle(PillButtonStyle(kind: model.relaunchSuggested ? .primary : .secondary))
             }
             HStack(spacing: 8) {
@@ -138,7 +138,7 @@ struct UnsupportedView: View {
                 IconBadge(symbol: "globe", size: 40, gradient: Theme.warm)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(feature) isn't available for the \(model.name) yet").font(.headline)
-                    Text("This board has a regional layout NinetyEight hasn't been verified on. Lighting, the screen and the clock still work.")
+                    Text("This board has a regional layout KludgeSmith hasn't been verified on. Lighting, the screen and the clock still work.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }

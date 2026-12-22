@@ -563,7 +563,7 @@ final class MusicEngine {
 
     private let mono = Analyzer(), left = Analyzer(tempo: false), right = Analyzer(tempo: false)
     private let visualizer = MusicVisualizer()
-    private let queue = DispatchQueue(label: "ninetyeight.music", qos: .userInteractive)
+    private let queue = DispatchQueue(label: "kludgesmith.music", qos: .userInteractive)
     private var timer: DispatchSourceTimer?
     private let shared = SharedState()
 

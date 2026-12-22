@@ -2,12 +2,12 @@ import SwiftUI
 import S98Kit
 
 @main
-struct NinetyEightApp: App {
+struct KludgeSmithApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
 
     var body: some Scene {
-        Window("NinetyEight", id: "main") {
+        Window("KludgeSmith", id: "main") {
             RootView()
                 .environment(model)
                 .task { if !DevFlags.active { model.start() } }
@@ -63,7 +63,7 @@ struct MenuBarView: View {
             HStack(spacing: 10) {
                 AppIconView(size: 30)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("NinetyEight").font(.system(.headline, design: .rounded))
+                    Text("KludgeSmith").font(.system(.headline, design: .rounded))
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -83,11 +83,11 @@ struct MenuBarView: View {
 
             if model.permissionNeeded && model.keyboards.isEmpty {
                 panel {
-                    Label("macOS needs your permission before NinetyEight can talk to the keyboard.", systemImage: "lock.shield")
+                    Label("macOS needs your permission before KludgeSmith can talk to the keyboard.", systemImage: "lock.shield")
                         .font(.callout)
                     Button("Allow in Privacy & Security") { model.openPrivacySettings() }.buttonStyle(.pill(.primary, expand: true))
                     if model.relaunchSuggested {
-                        Button("Relaunch NinetyEight") { model.relaunch() }.buttonStyle(.pill(.secondary, expand: true))
+                        Button("Relaunch KludgeSmith") { model.relaunch() }.buttonStyle(.pill(.secondary, expand: true))
                     }
                 }
             } else if let p = model.profile {
@@ -139,7 +139,7 @@ struct MenuBarView: View {
             }
 
             HStack(spacing: 8) {
-                Button("Open NinetyEight") {
+                Button("Open KludgeSmith") {
                     openWindow(id: "main")
                     NSApp.activate(ignoringOtherApps: true)
                 }
@@ -190,7 +190,7 @@ struct MenuBarView: View {
 
 // MARK: - Snapshots
 
-/// Developer aid: `NinetyEight --snapshot <dir>` renders every page (and the menu-bar panel) to PNG and quits.
+/// Developer aid: `KludgeSmith --snapshot <dir>` renders every page (and the menu-bar panel) to PNG and quits.
 @MainActor
 enum Snapshotter {
     static func run(to dir: URL) async {
@@ -456,12 +456,12 @@ enum Snapshotter {
         let host = NSHostingView(rootView: RootView(initialPage: .perKey).environment(model))
         let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 1180, height: 780),
                               styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.title = "NinetyEight hang test"
+        window.title = "KludgeSmith hang test"
         window.contentView = host
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         try? await Task.sleep(for: .seconds(1.5))
-        NotificationCenter.default.post(name: .init("NinetyEight.debugSelect"), object: Set([14, 9, 15, 21, 20, 26, 27, 33, 32, 38, 39, 44]))
+        NotificationCenter.default.post(name: .init("KludgeSmith.debugSelect"), object: Set([14, 9, 15, 21, 20, 26, 27, 33, 32, 38, 39, 44]))
         var worst = 0.0
         for (i, target) in ["Overview", "Per-Key RGB", "Screen", "Overview", "Per-Key RGB", "Lighting"].enumerated() {
             try? await Task.sleep(for: .seconds(1.2))
@@ -475,7 +475,7 @@ enum Snapshotter {
                 print("  scroll \(Int(doc.bounds.height))pt doc: y \(Int(before)) → \(Int(sv.documentVisibleRect.origin.y)) flipped=\(doc.isFlipped)"); fflush(stdout)
             }
             try? await Task.sleep(for: .milliseconds(300))
-            NotificationCenter.default.post(name: .init("NinetyEight.debugPage"), object: target)
+            NotificationCenter.default.post(name: .init("KludgeSmith.debugPage"), object: target)
             var last = Date()
             for _ in 0..<15 {
                 try? await Task.sleep(for: .milliseconds(100))

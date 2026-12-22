@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "NinetyEight",
+    name: "KludgeSmith",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "NinetyEight", targets: ["NinetyEight"]),
+        .executable(name: "KludgeSmith", targets: ["KludgeSmith"]),
         .library(name: "S98Kit", targets: ["S98Kit"]),
     ],
     targets: [
@@ -17,7 +17,7 @@ let package = Package(
         ),
         // The SwiftUI app (window + menu bar).
         .executableTarget(
-            name: "NinetyEight",
+            name: "KludgeSmith",
             dependencies: ["S98Kit"]
         ),
         .testTarget(

@@ -54,7 +54,7 @@ struct RootView: View {
         // The title bar is hidden and the content runs to the top edge, so give the top strip back
         // its title-bar behaviour: drag to move, double-click to zoom.
         .overlay(alignment: .top) { TitleBarArea().frame(height: 30) }
-        .onReceive(NotificationCenter.default.publisher(for: .init("NinetyEight.debugPage"))) { n in
+        .onReceive(NotificationCenter.default.publisher(for: .init("KludgeSmith.debugPage"))) { n in
             if let raw = n.object as? String, let p = Page(rawValue: raw) { page = p }
         }
         .preferredColorScheme(.dark)
@@ -108,7 +108,7 @@ struct Sidebar: View {
             HStack(spacing: 11) {
                 AppIconView(size: 40)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("NinetyEight").font(.system(.headline, design: .rounded))
+                    Text("KludgeSmith").font(.system(.headline, design: .rounded))
                     Text("for RK S98").font(.caption).foregroundStyle(.secondary)
                 }
             }

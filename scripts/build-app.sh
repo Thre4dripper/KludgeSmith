@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build NinetyEight.app (universal: Apple silicon + Intel), sign it, and package a .zip and .dmg.
+# Build KludgeSmith.app (universal: Apple silicon + Intel), sign it, and package a .zip and .dmg.
 #
 #   scripts/build-app.sh                 # ad-hoc signed, for your own Mac
 #   VERSION=1.2.0 scripts/build-app.sh   # set the version shown in Finder / About
@@ -8,12 +8,12 @@
 #   NOTARIZE=1 SIGN_IDENTITY=... APPLE_ID=... TEAM_ID=... APP_PASSWORD=... scripts/build-app.sh
 #                                        # Developer ID + Apple notarization (no Gatekeeper warning)
 #
-# Output: dist/NinetyEight.app, dist/NinetyEight-<version>.zip, dist/NinetyEight-<version>.dmg
+# Output: dist/KludgeSmith.app, dist/KludgeSmith-<version>.zip, dist/KludgeSmith-<version>.dmg
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-APP_NAME="NinetyEight"
-BUNDLE_ID="${BUNDLE_ID:-com.ninetyeight.app}"
+APP_NAME="KludgeSmith"
+BUNDLE_ID="${BUNDLE_ID:-dev.ijlalahmad.kludgesmith}"
 VERSION="${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true)}"
 VERSION="${VERSION:-0.1.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"

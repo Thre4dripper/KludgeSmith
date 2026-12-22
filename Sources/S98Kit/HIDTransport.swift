@@ -17,7 +17,7 @@ public enum S98Error: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .notConnected: "The keyboard is not connected by USB."
-        case .permissionDenied: "macOS blocked access. Allow NinetyEight under System Settings → Privacy & Security → Input Monitoring."
+        case .permissionDenied: "macOS blocked access. Allow KludgeSmith under System Settings → Privacy & Security → Input Monitoring."
         case .writeFailed(let r): "Write failed (IOReturn \(String(format: "0x%08X", r)))."
         case .readFailed(let r): "Read failed (IOReturn \(String(format: "0x%08X", r)))."
         case .noAck(let c): "The keyboard did not acknowledge command \(String(format: "0x%02X", c))."
@@ -75,7 +75,7 @@ public final class S98Connection: @unchecked Sendable, Identifiable {
         self.id = id
         self.model = S98Model.forProduct(productID)
         self.locationID = locationID
-        self.ioQueue = DispatchQueue(label: "ninetyeight.hid.\(id)")
+        self.ioQueue = DispatchQueue(label: "kludgesmith.hid.\(id)")
     }
 
     deinit { inputBuffer.deallocate() }
