@@ -11,6 +11,7 @@ the S98 too.
 |---|---|
 | Typing, media keys, volume knob | ✅ Works |
 | Lighting, per-key colours, key map and screen image set over USB | ✅ Stored on the keyboard, keep working |
+| Light sleep (lights off when idle) | ✅ Only wireless: on the cable the lights stay on |
 | The screen clock | ✅ Keeps running; resyncs when back on USB |
 | Changing lighting, the screen, the clock or the key map | ❌ Needs USB |
 | Music Sync | ❌ Needs USB: about 30 updates a second |

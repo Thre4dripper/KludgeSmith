@@ -32,5 +32,6 @@ controlling. The icon's screen is filled when a keyboard is connected and hollow
 
 The **Keyboard** page holds settings stored on the keyboard itself: **Lock the Windows key**, **Swap WASD and
 arrows**, and **Light sleep**, which turns the lighting off after the keyboard has been idle for 1, 3, 5, 10, 15 or
-30 minutes, or never. It also shows the model, firmware and ID, and has a **Factory reset** that restores the
+30 minutes, or never. Light sleep only applies while the keyboard runs wireless: on the USB cable the lights stay
+on. It also shows the model, firmware and ID, and has a **Factory reset** that restores the
 keyboard's own defaults while keeping your settings in the app.

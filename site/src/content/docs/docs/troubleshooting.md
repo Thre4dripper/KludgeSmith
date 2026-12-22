@@ -41,7 +41,8 @@ minute.
 
 ## The lights turn off
 
-That's **Light sleep**, set on the **Keyboard** page. Choose a longer time or **Never**.
+That's **Light sleep**, set on the **Keyboard** page. Choose a longer time or **Never**. It only applies while the
+keyboard is wireless: on the USB cable the lights stay on, whatever the setting.
 
 ## Something looks wrong with the keyboard
 
