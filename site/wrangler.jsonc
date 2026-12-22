@@ -1,0 +1,16 @@
+// Cloudflare Workers: the site is all static assets (dist), served with no Worker code.
+// Deployed by Cloudflare's Git integration (Workers Builds): root directory `site`, build command `pnpm build`,
+// deploy command `npx wrangler deploy`. The Worker's name in the dashboard must match `name` below.
+{
+  "name": "kludgesmith",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    // dist/404.html for unknown paths, with a real 404 status
+    "not_found_handling": "404-page"
+  },
+  // Attaches kludgesmith.ijlalahmad.dev on deploy; needs the ijlalahmad.dev zone in the same Cloudflare account.
+  "routes": [{ "pattern": "kludgesmith.ijlalahmad.dev", "custom_domain": true }]
+}
