@@ -56,6 +56,8 @@ public struct S98Model: Hashable, Sendable {
 
     public static let all: [S98Model] = [
         .init(productID: 0x01AF, name: "RK S98", verified: true, identity: id(0x23)),
+        .init(productID: 0x0174, name: "RK S98 (first edition)", verified: false, identity: id(0x03)),
+        .init(productID: 0x01BF, name: "RK S98 ISO", verified: false, identity: id(0x2C)),
         .init(productID: 0x0223, name: "RK S98 TH", verified: false, identity: id(0x6D)),
         .init(productID: 0x0230, name: "RK S98 RU", verified: false, identity: id(0x74)),
         .init(productID: 0x022F, name: "RK S98 JP", verified: false, identity: id(0x73)),
