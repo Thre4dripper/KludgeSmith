@@ -18,7 +18,7 @@ concurrency:
 jobs:
   release:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 90   # Apple's notarization can take over 40 minutes
     env:
       # All optional. Without a certificate the app is ad-hoc signed (users approve it once).
       MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
