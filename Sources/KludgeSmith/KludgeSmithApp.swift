@@ -5,6 +5,7 @@ import S98Kit
 struct KludgeSmithApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
+    @State private var updater = Updater()
 
     var body: some Scene {
         Window("KludgeSmith", id: "main") {
@@ -14,6 +15,12 @@ struct KludgeSmithApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1440, height: 920)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { updater.checkForUpdates() }
+                    .disabled(!updater.canCheck)
+            }
+        }
 
         MenuBarExtra {
             MenuBarView()
