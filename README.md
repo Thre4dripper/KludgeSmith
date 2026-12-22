@@ -17,7 +17,7 @@ No driver, no admin rights, no Wine or CrossOver.
 
 [**Website**](https://kludgesmith.ijlalahmad.dev) · [**Download**](https://github.com/Thre4dripper/KludgeSmith/releases/latest) · [**Contribute**](CONTRIBUTING.md) · [**Changelog**](CHANGELOG.md)
 
-<img src="site/assets/banner.jpg" alt="KludgeSmith controlling an RK S98: live keyboard drawing with rainbow lighting">
+<img src="site/src/assets/banner.jpg" alt="KludgeSmith controlling an RK S98: live keyboard drawing with rainbow lighting">
 
 </div>
 
@@ -48,20 +48,20 @@ It's built and tested on the **RK S98**, and grows from there.
 
 <table>
   <tr>
-    <td width="50%"><img src="site/assets/screens/per-key.jpg" alt="Per-key RGB editor with layers"><br><sub><b>Per-key RGB</b>: layers, groups and a brush</sub></td>
-    <td width="50%"><img src="site/assets/screens/lighting.jpg" alt="Lighting page with effects"><br><sub><b>Lighting</b>: every effect, previewed live</sub></td>
+    <td width="50%"><img src="site/src/assets/screens/per-key.jpg" alt="Per-key RGB editor with layers"><br><sub><b>Per-key RGB</b>: layers, groups and a brush</sub></td>
+    <td width="50%"><img src="site/src/assets/screens/lighting.jpg" alt="Lighting page with effects"><br><sub><b>Lighting</b>: every effect, previewed live</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="site/assets/screens/screen.jpg" alt="Screen animation library"><br><sub><b>Screen</b>: 172 animations, your GIFs, rotation</sub></td>
-    <td width="50%"><img src="site/assets/screens/music-sync.jpg" alt="Music Sync page"><br><sub><b>Music Sync</b>: stereo speakers on the keyboard</sub></td>
+    <td width="50%"><img src="site/src/assets/screens/screen.jpg" alt="Screen animation library"><br><sub><b>Screen</b>: 172 animations, your GIFs, rotation</sub></td>
+    <td width="50%"><img src="site/src/assets/screens/music-sync.jpg" alt="Music Sync page"><br><sub><b>Music Sync</b>: stereo speakers on the keyboard</sub></td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="site/assets/gifs/synthwave-sunset.gif" width="200" alt="Synthwave Sunset">
-  <img src="site/assets/gifs/aurora-borealis.gif" width="200" alt="Aurora Borealis">
-  <img src="site/assets/gifs/digital-rain.gif" width="200" alt="Digital Rain">
-  <img src="site/assets/gifs/rejected.gif" width="200" alt="Rejected, from the Roast section">
+  <img src="site/src/assets/gifs/synthwave-sunset.gif" width="200" alt="Synthwave Sunset">
+  <img src="site/src/assets/gifs/aurora-borealis.gif" width="200" alt="Aurora Borealis">
+  <img src="site/src/assets/gifs/digital-rain.gif" width="200" alt="Digital Rain">
+  <img src="site/src/assets/gifs/rejected.gif" width="200" alt="Rejected, from the Roast section">
   <br><sub>A few of the screen animations, at the S98's 320 × 172 resolution.</sub>
 </p>
 

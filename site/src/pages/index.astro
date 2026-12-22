@@ -1,0 +1,406 @@
+---
+import { Image } from 'astro:assets';
+import {
+  AudioLines,
+  Clock,
+  Command,
+  Fingerprint,
+  Keyboard,
+  LockKeyhole,
+  MonitorPlay,
+  RefreshCw,
+  SunMedium,
+} from '@lucide/astro';
+import Landing from '../layouts/Landing.astro';
+import BrandIcon from '../components/BrandIcon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import FeatureCard from '../components/FeatureCard.astro';
+import Showcase from '../components/Showcase.astro';
+import Ticks from '../components/Ticks.astro';
+import Chips from '../components/Chips.astro';
+import { FAQ, LINKS, SITE } from '../data/site';
+
+import overview from '../assets/screens/overview.jpg';
+import perKey from '../assets/screens/per-key.jpg';
+import lighting from '../assets/screens/lighting.jpg';
+import screen from '../assets/screens/screen.jpg';
+import dailyCard from '../assets/screens/daily-card.jpg';
+import musicSync from '../assets/screens/music-sync.jpg';
+import menuBar from '../assets/screens/menu-bar.jpg';
+
+// Screen animations, shown as-is (animated GIFs are copied, not re-encoded).
+const gifModules = import.meta.glob<{ default: ImageMetadata }>('../assets/gifs/*.gif', { eager: true });
+const gifTitles: Record<string, string> = {
+  'synthwave-sunset': 'Synthwave Sunset',
+  'aurora-borealis': 'Aurora Borealis',
+  'digital-rain': 'Digital Rain',
+  'warp-speed': 'Warp Speed',
+  'ginger-cat': 'Ginger Cat',
+  campfire: 'Campfire',
+  fireworks: 'Fireworks',
+  'lava-lamp': 'Lava Lamp',
+  'radar-cyan': 'Radar',
+  sakura: 'Sakura',
+  'hypno-spiral': 'Hypno Spiral',
+  rejected: 'Rejected, from the Roast section',
+};
+const gifs = Object.entries(gifTitles).map(([slug, title]) => ({
+  title,
+  img: gifModules[`../assets/gifs/${slug}.gif`].default,
+}));
+
+const keyboards = [
+  { name: 'RK S98', detail: '(US, USB 258a:01af)', status: 'ok', label: 'Tested', works: 'Everything' },
+  {
+    name: 'RK S98',
+    detail: 'first edition, ISO and regional versions',
+    status: 'part',
+    label: 'Recognised',
+    works: 'Lighting, screen, clock and Music Sync. Layout-specific pages unlock once verified.',
+  },
+  {
+    name: 'RK S85, N80, M87, N99',
+    detail: 'and other screen models',
+    status: 'soon',
+    label: 'Planned',
+    works: 'Same command family; needs owners to help test',
+  },
+];
+
+const abs = (path: string) => new URL(path, Astro.site).href;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication',
+      '@id': abs('/#app'),
+      name: SITE.name,
+      description:
+        'Free, open-source macOS app for Royal Kludge keyboards: RGB lighting, per-key colours, key mapping, screen animations for the RK S98, clock sync and Music Sync.',
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'macOS 14 or later',
+      url: abs('/'),
+      downloadUrl: LINKS.download,
+      image: abs('/icon-512.png'),
+      screenshot: [overview, perKey, screen, musicSync].map((i) => abs(i.src)),
+      license: 'https://opensource.org/licenses/MIT',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      author: { '@type': 'Person', name: SITE.author.name, url: SITE.author.url },
+      codeRepository: SITE.repo,
+    },
+    { '@type': 'WebSite', '@id': abs('/#website'), name: SITE.name, url: abs('/') },
+    {
+      '@type': 'FAQPage',
+      mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    },
+  ],
+};
+---
+
+<Landing title={SITE.title} description={SITE.description} jsonLd={jsonLd}>
+  <!-- Hero -->
+  <div class="hero">
+    <div class="wrap">
+      <span class="eyebrow"><span class="dot"></span>Free &amp; open source · Built for the RK S98</span>
+      <h1><span class="grad">Your Royal Kludge, at home on the Mac.</span></h1>
+      <p class="lead">
+        KludgeSmith is the Mac app RK never made. Lighting, per-key RGB, key mapping, the S98's screen and Music Sync,
+        talking to your keyboard directly over USB.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href={LINKS.download}><BrandIcon name="apple" />Download for macOS</a>
+        <a class="btn" href={LINKS.source}>View source on GitHub</a>
+      </div>
+      <p class="fineprint"><span>macOS 14 or later</span><span>Apple silicon &amp; Intel</span><span>MIT licence</span></p>
+
+      <div class="window">
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <Image
+          src={overview}
+          alt="KludgeSmith's overview page: a live drawing of the RK S98 with rainbow lighting, quick effects and the animation on the keyboard's screen"
+          widths={[640, 960, 1280, 1800]}
+          sizes="(min-width: 1120px) 1080px, 100vw"
+          priority
+        />
+      </div>
+
+      <div class="facts">
+        <div class="fact"><b>No driver</b><span>Plain USB HID, built into macOS</span></div>
+        <div class="fact"><b>No admin rights</b><span>Runs from your own Applications folder</span></div>
+        <div class="fact"><b>No Wine or CrossOver</b><span>A native SwiftUI app</span></div>
+        <div class="fact"><b>No tracking</b><span>No accounts, no analytics</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <section id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <SectionHead kicker="Everything your keyboard can do" title="One app for the whole keyboard" id="features-title">
+        Every setting from RK's Windows software, plus a few things it never had, in a Mac app that feels like it
+        belongs.
+      </SectionHead>
+      <div class="cards">
+        <FeatureCard icon={SunMedium} title="Lighting">
+          All 17 built-in effects with brightness, speed and colour slots, previewed live on a drawing of your board.
+        </FeatureCard>
+        <FeatureCard icon={Keyboard} title="Per-key RGB" tone="pink">
+          Paint keys, drag to select, stack layers of solid colours, gradients, rainbows and glows. Undo included.
+        </FeatureCard>
+        <FeatureCard icon={Command} title="Key mapping" tone="cyan">
+          Remap the base and Fn layers: letters, modifiers, media keys and mouse buttons, safely checked before writing.
+        </FeatureCard>
+        <FeatureCard icon={MonitorPlay} title="Screen studio">
+          172 original animations, your own GIFs, a daily card with weather, or a rotation that shuffles your
+          favourites.
+        </FeatureCard>
+        <FeatureCard icon={AudioLines} title="Music Sync" tone="pink">
+          Keys dance to whatever your Mac plays: beat and drop detection, stereo, 21 modes and an automatic light show.
+        </FeatureCard>
+        <FeatureCard icon={Clock} title="Clock & menu bar" tone="cyan">
+          The screen clock stays synced, even in 12-hour mode, with volume, CPU and memory. Quick controls live in the
+          menu bar.
+        </FeatureCard>
+      </div>
+
+      <Showcase
+        kicker="Per-key RGB"
+        title="Design lighting like you design anything else"
+        image={perKey}
+        alt="Per-key RGB editor with layers, a brush palette and a selected WASD cluster"
+      >
+        <p>
+          Select keys with a click, a drag or ⌘-click, then build your look from layers. The top layer wins, so a
+          glowing WASD sits neatly on a rainbow base.
+        </p>
+        <Ticks
+          items={[
+            'Solid, gradient, rainbow, glow, confetti and painted layers',
+            'Named key groups: WASD, arrows, F-row, numpad and more',
+            'Colours gamma-corrected to match what you see on screen',
+          ]}
+        />
+      </Showcase>
+
+      <Showcase
+        kicker="Lighting"
+        title="Every effect, live, before you touch the keyboard"
+        image={lighting}
+        alt="Lighting page with effect tiles, brightness and speed controls and a live preview"
+        flip
+      >
+        <p>
+          Pick from the keyboard's own effects and see them animate on a faithful drawing of the S98. Brightness, speed
+          and colour slots are written in one go, so changes feel instant.
+        </p>
+        <Ticks items={['Changes made with Fn shortcuts show up in the app', 'Several keyboards at once, each with its own settings']} />
+      </Showcase>
+    </div>
+  </section>
+
+  <!-- Screen -->
+  <section id="screen" aria-labelledby="screen-title">
+    <div class="wrap">
+      <SectionHead kicker="The S98's screen" title="Make the little screen yours" id="screen-title">
+        A library of 172 original animations in 13 sections, from synthwave to a savage Roast collection. Or upload your
+        own picture or GIF, cropped and timed for the 320 × 172 display.
+      </SectionHead>
+      <div class="screens reveal" role="list" aria-label="Animations from the library">
+        {
+          gifs.map((g) => (
+            <div class="lcd" role="listitem">
+              <img src={g.img.src} width={g.img.width} height={g.img.height} loading="lazy" decoding="async" alt={`${g.title} animation`} />
+            </div>
+          ))
+        }
+      </div>
+
+      <Showcase
+        kicker="Library, your image, daily card, rotation"
+        title="It shows what you chose, and it stays that way"
+        image={screen}
+        alt="Screen page showing the animation library with section filters"
+      >
+        <p>
+          Pick one source and only that source updates the screen. Set up a rotation and your favourites shuffle every
+          hour or once a day, like a desktop wallpaper.
+        </p>
+        <Ticks
+          items={[
+            'Updates wait while the keyboard is unplugged or asleep',
+            'An upload cut short by unplugging finishes when you reconnect',
+            'Export any animation as a GIF',
+          ]}
+        />
+      </Showcase>
+
+      <Showcase
+        kicker="Daily card"
+        title="The date your way, with the weather"
+        image={dailyCard}
+        alt="Daily card editor with a split layout showing date, weather and moon phase"
+        flip
+        tall
+      >
+        <p>
+          The S98 insists on YYYY-MM-DD. The daily card puts the date in any order you like, with weather, sunrise and
+          sunset, the moon phase and a countdown. Six layouts, twelve themes, refreshed on schedule.
+        </p>
+        <Chips items={['Hero', 'Dashboard', 'Weather', 'Split', 'Minimal', 'Terminal']} />
+      </Showcase>
+    </div>
+  </section>
+
+  <!-- Music Sync -->
+  <section id="music" aria-labelledby="music-title">
+    <div class="wrap">
+      <Showcase
+        kicker="Music Sync"
+        title="Your keyboard, now a light show"
+        titleId="music-title"
+        image={musicSync}
+        alt="Music Sync page with sources, stereo speakers on the keyboard and a spectrum meter"
+      >
+        <p>
+          KludgeSmith listens to what your Mac is playing and lights all 98 keys in time with it, about 30 times a
+          second. It finds kicks, snares and hi-hats, follows the tempo and knows when the drop hits.
+        </p>
+        <Ticks
+          items={[
+            'Stereo: left and right channels from virtual speakers on the board',
+            "Place your Mac's microphones on keys and light up from there",
+            'Reduce flashing on by default, following WCAG guidance',
+            "Uses a live channel the keyboard doesn't store: no memory wear",
+          ]}
+        />
+        <Chips items={['Auto Show', 'Spectrum', 'Waterfall', 'Energy', 'Rain', 'Stars', 'BPM Strobe', 'Speakers', '+13 more']} />
+      </Showcase>
+
+      <div class="showcase flip">
+        <div class="copy reveal">
+          <span class="kicker">Menu bar</span>
+          <h3>Always one click away</h3>
+          <p>
+            Change the effect and brightness, start Music Sync, sync the clock or re-send the screen image from the menu
+            bar, without opening the window. It keeps the clock synced in the background.
+          </p>
+        </div>
+        <div class="reveal">
+          <div class="menubar-shot">
+            <Image src={menuBar} alt="KludgeSmith's menu-bar panel with quick controls" widths={[330, 523]} sizes="330px" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Keyboards -->
+  <section id="keyboards" aria-labelledby="keyboards-title">
+    <div class="wrap">
+      <SectionHead kicker="Compatibility" title="Built for the RK S98, growing from there" id="keyboards-title">
+        KludgeSmith is developed and tested on the RK S98. Other Royal Kludge boards that speak the same protocol are on
+        the way, each one checked before the app writes anything.
+      </SectionHead>
+      <div class="reveal table-scroll">
+        <table class="table">
+          <thead><tr><th scope="col">Keyboard</th><th scope="col">Status</th><th scope="col">What works</th></tr></thead>
+          <tbody>
+            {
+              keyboards.map((k) => (
+                <tr>
+                  <td><b>{k.name}</b> {k.detail}</td>
+                  <td><span class={`badge ${k.status}`}>{k.label}</span></td>
+                  <td>{k.works}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="note reveal">
+        Have one of these? <a href={LINKS.keyboardIssue}>Tell us about your keyboard</a> and help bring it to the Mac.
+      </p>
+    </div>
+  </section>
+
+  <!-- Safety -->
+  <section id="safety" aria-labelledby="safety-title">
+    <div class="wrap">
+      <SectionHead kicker="Safe by design" title="Careful with your keyboard" id="safety-title">
+        Talking to hardware deserves caution. These rules are built into the app, not left to chance.
+      </SectionHead>
+      <div class="cards">
+        <FeatureCard icon={Fingerprint} title="Identity check first" tone="cyan">
+          The keyboard must prove what it is before anything is written. Other brands reuse RK's USB IDs; they're left
+          alone.
+        </FeatureCard>
+        <FeatureCard icon={LockKeyhole} title="Firmware stays untouched" tone="pink">
+          No firmware updates, and never the legacy commands reported to brick some boards.
+        </FeatureCard>
+        <FeatureCard icon={RefreshCw} title="Gentle on memory">
+          Changes are read, edited and written back in one go. Animations use a live channel that's never saved.
+        </FeatureCard>
+      </div>
+    </div>
+  </section>
+
+  <!-- Install -->
+  <section id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <SectionHead kicker="Get started" title="Up and running in a minute" id="install-title" />
+      <div class="steps">
+        <div class="step reveal">
+          <h3>Download</h3>
+          <p>
+            Get the latest <code>.dmg</code> from <a href={LINKS.download}>GitHub Releases</a> and drag KludgeSmith to
+            Applications.
+          </p>
+        </div>
+        <div class="step reveal">
+          <h3>Plug in by USB</h3>
+          <p>
+            Connect the keyboard with a data cable. Allow <b>Input Monitoring</b> when macOS asks: the settings channel
+            shares a USB interface with the keys. The app never reads keystrokes.
+          </p>
+        </div>
+        <div class="step reveal">
+          <h3>Make it yours</h3>
+          <p>
+            Pick an effect, paint some keys, put a GIF on the screen. Updates install with one click from inside the app.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <SectionHead kicker="FAQ" title="Questions, answered" id="faq-title" />
+      <div class="faq">
+        {
+          FAQ.map((f) => (
+            <details class="reveal">
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))
+        }
+      </div>
+
+      <div class="final reveal">
+        <img src="/icon-512.png" width="110" height="110" alt="KludgeSmith app icon: a glowing anvil on a keycap" />
+        <h2>Forge your keyboard.</h2>
+        <p>
+          Free, open source and made with care for the Mac. Contributions, keyboard testers and new animations are very
+          welcome.
+        </p>
+        <div class="cta">
+          <a class="btn primary" href={LINKS.download}>Download for macOS</a>
+          <a class="btn" href={LINKS.contributing}>Contribute</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Landing>
