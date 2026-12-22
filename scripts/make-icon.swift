@@ -10,7 +10,7 @@ try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: t
 
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
 func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor { CGColor(srgbRed: r, green: g, blue: b, alpha: a) }
-let violet = rgb(0.55, 0.42, 1.0), cyan = rgb(0.20, 0.85, 1.0), pink = rgb(1.0, 0.35, 0.75)
+let violet = rgb(0.55, 0.42, 1.0), cyan = rgb(0.20, 0.85, 1.0), pink = rgb(1.0, 0.35, 0.75), amber = rgb(1.0, 0.72, 0.22)
 
 func context(_ size: Int) -> CGContext {
     CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0, space: space,
@@ -24,6 +24,29 @@ func squircle(_ r: CGRect, _ radius: CGFloat) -> CGPath {
 func blurred(_ image: CGImage, radius: CGFloat) -> CGImage {
     let ci = CIImage(cgImage: image).clampedToExtent().applyingGaussianBlur(sigma: radius).cropped(to: CGRect(x: 0, y: 0, width: image.width, height: image.height))
     return CIContext().createCGImage(ci, from: ci.extent)!
+}
+
+/// An anvil facing left (horn on the left), in a 1000 × 640 box with y up.
+func anvilPath() -> CGPath {
+    let p = CGMutablePath()
+    func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * 1000, y: y * 1000) }
+    p.move(to: pt(0.00, 0.585))                                              // horn tip
+    p.addQuadCurve(to: pt(0.25, 0.64), control: pt(0.09, 0.64))              // over the horn
+    p.addLine(to: pt(1.00, 0.64))                                            // working face
+    p.addLine(to: pt(1.00, 0.50))                                            // heel
+    p.addLine(to: pt(0.82, 0.50))
+    p.addQuadCurve(to: pt(0.70, 0.35), control: pt(0.72, 0.49))              // under the heel
+    p.addLine(to: pt(0.70, 0.22))                                            // waist
+    p.addQuadCurve(to: pt(0.88, 0.09), control: pt(0.71, 0.11))
+    p.addLine(to: pt(0.88, 0.00))                                            // foot
+    p.addLine(to: pt(0.22, 0.00))
+    p.addLine(to: pt(0.22, 0.09))
+    p.addQuadCurve(to: pt(0.40, 0.22), control: pt(0.39, 0.11))
+    p.addLine(to: pt(0.40, 0.35))
+    p.addQuadCurve(to: pt(0.29, 0.50), control: pt(0.38, 0.49))              // under the horn
+    p.addQuadCurve(to: pt(0.00, 0.585), control: pt(0.12, 0.50))
+    p.closeSubpath()
+    return p
 }
 
 /// Master artwork at 1024 × 1024 (macOS icon grid: 824 pt body, 100 pt margin).
@@ -110,49 +133,68 @@ func master() -> CGImage {
     ctx.restoreGState()
     ctx.addPath(squircle(top, 70)); ctx.setStrokeColor(rgb(1, 1, 1, 0.10)); ctx.setLineWidth(3); ctx.strokePath()
 
-    // Legend "98" with a violet → cyan fill and a soft glow.
-    let font = CTFontCreateWithName("SFProRounded-Heavy" as CFString, 250, nil)
-    let fallback = NSFont.systemFont(ofSize: 250, weight: .heavy)
-    let useFont: CTFont = (CTFontCopyPostScriptName(font) as String).contains("Rounded") ? font
-        : (NSFont(descriptor: fallback.fontDescriptor.withDesign(.rounded) ?? fallback.fontDescriptor, size: 250) ?? fallback) as CTFont
-    let line = CTLineCreateWithAttributedString(NSAttributedString(string: "98", attributes: [.font: useFont]))
-    let runs = CTLineGetGlyphRuns(line) as! [CTRun]
-    let textPath = CGMutablePath()
-    for run in runs {
-        let n = CTRunGetGlyphCount(run)
-        var glyphs = [CGGlyph](repeating: 0, count: n), pos = [CGPoint](repeating: .zero, count: n)
-        CTRunGetGlyphs(run, CFRange(location: 0, length: n), &glyphs)
-        CTRunGetPositions(run, CFRange(location: 0, length: n), &pos)
-        for i in 0..<n {
-            if let g = CTFontCreatePathForGlyph(useFont, glyphs[i], nil) {
-                textPath.addPath(g, transform: CGAffineTransform(translationX: pos[i].x, y: pos[i].y))
-            }
-        }
-    }
-    let tb = textPath.boundingBoxOfPath
-    var tx = CGAffineTransform(translationX: top.midX - tb.midX, y: top.midY - tb.midY + 4)
-    let placed = textPath.copy(using: &tx)!
+    // Legend: an anvil (the "smith"), filled with hot-metal colours that run into the RGB palette.
+    let anvil = anvilPath()
+    let ab = anvil.boundingBoxOfPath
+    let scale = (top.width * 0.70) / ab.width
+    var tx = CGAffineTransform(translationX: top.midX - ab.midX * scale, y: top.midY - ab.midY * scale - 6).scaledBy(x: scale, y: scale)
+    let placed = anvil.copy(using: &tx)!
+    let pb = placed.boundingBox
     ctx.saveGState()
-    ctx.setShadow(offset: .zero, blur: 26, color: violet.copy(alpha: 0.9))
-    ctx.addPath(placed); ctx.setFillColor(rgb(0.6, 0.5, 1)); ctx.fillPath()
+    ctx.setShadow(offset: .zero, blur: 30, color: pink.copy(alpha: 0.85))
+    ctx.addPath(placed); ctx.setFillColor(rgb(0.95, 0.45, 0.6)); ctx.fillPath()
     ctx.restoreGState()
     ctx.saveGState()
     ctx.addPath(placed); ctx.clip()
-    let legend = CGGradient(colorsSpace: space, colors: [rgb(0.80, 0.70, 1.0), violet, cyan] as CFArray, locations: [0, 0.45, 1])!
-    ctx.drawLinearGradient(legend, start: CGPoint(x: placed.boundingBox.minX, y: placed.boundingBox.maxY),
-                           end: CGPoint(x: placed.boundingBox.maxX, y: placed.boundingBox.minY), options: [])
+    let metal = CGGradient(colorsSpace: space, colors: [amber, pink, violet] as CFArray, locations: [0, 0.5, 1])!
+    ctx.drawLinearGradient(metal, start: CGPoint(x: pb.midX, y: pb.maxY), end: CGPoint(x: pb.midX, y: pb.minY), options: [])
+    // highlight along the anvil's face
+    ctx.setFillColor(rgb(1, 1, 1, 0.28))
+    ctx.fill(CGRect(x: pb.minX, y: pb.maxY - pb.height * 0.07, width: pb.width, height: pb.height * 0.07))
     ctx.restoreGState()
 
-    // Small "screen" pill above the keycap, a nod to the S98's display.
-    let pill = CGRect(x: 512 - 92, y: 770, width: 184, height: 54)
-    ctx.addPath(squircle(pill, 27)); ctx.setFillColor(rgb(0, 0, 0, 0.55)); ctx.fillPath()
-    ctx.addPath(squircle(pill, 27)); ctx.setStrokeColor(rgb(1, 1, 1, 0.12)); ctx.setLineWidth(3); ctx.strokePath()
-    for (i, c) in [violet, pink, cyan].enumerated() {
-        let d = CGRect(x: pill.minX + 40 + CGFloat(i) * 42, y: pill.midY - 10, width: 20, height: 20)
-        ctx.setShadow(offset: .zero, blur: 10, color: c)
-        ctx.setFillColor(c); ctx.fillEllipse(in: d)
+    // Sparks flying up from where the hammer strikes: tapered streaks plus a few embers.
+    let strike = CGPoint(x: pb.minX + pb.width * 0.60, y: pb.maxY + 4)
+    let sparks: [(angle: CGFloat, from: CGFloat, to: CGFloat, width: CGFloat, color: CGColor)] = [
+        (98, 36, 235, 18, amber), (76, 46, 205, 15, pink), (121, 52, 190, 14, cyan),
+        (58, 64, 160, 11, violet), (140, 64, 150, 11, amber), (88, 150, 268, 9, cyan), (108, 150, 262, 9, pink),
+    ]
+    let embers: [(CGFloat, CGFloat, CGFloat, CGColor)] = [
+        (66, 222, 9, amber), (130, 214, 8, pink), (100, 300, 7, amber), (48, 150, 6, cyan), (152, 170, 6, violet),
+    ]
+    ctx.saveGState()
+    ctx.addPath(shape); ctx.clip()
+    for sp in sparks {
+        let a = sp.angle * .pi / 180
+        let dir = CGPoint(x: cos(a), y: sin(a)), n = CGPoint(x: -sin(a), y: cos(a))
+        let p0 = CGPoint(x: strike.x + dir.x * sp.from, y: strike.y + dir.y * sp.from)
+        let p1 = CGPoint(x: strike.x + dir.x * sp.to, y: strike.y + dir.y * sp.to)
+        let streak = CGMutablePath()
+        // A fading tail from p0 to a bright round head at p1 (the spark flies outwards).
+        streak.move(to: CGPoint(x: p0.x + n.x * sp.width * 0.06, y: p0.y + n.y * sp.width * 0.06))
+        streak.addLine(to: CGPoint(x: p1.x + n.x * sp.width / 2, y: p1.y + n.y * sp.width / 2))
+        streak.addLine(to: CGPoint(x: p1.x - n.x * sp.width / 2, y: p1.y - n.y * sp.width / 2))
+        streak.addLine(to: CGPoint(x: p0.x - n.x * sp.width * 0.06, y: p0.y - n.y * sp.width * 0.06))
+        streak.closeSubpath()
+        streak.addEllipse(in: CGRect(x: p1.x - sp.width / 2, y: p1.y - sp.width / 2, width: sp.width, height: sp.width))
+        ctx.saveGState()
+        ctx.setShadow(offset: .zero, blur: 18, color: sp.color)
+        ctx.addPath(streak); ctx.setFillColor(sp.color); ctx.fillPath()
+        ctx.restoreGState()
+        ctx.setLineCap(.round)
+        ctx.setStrokeColor(rgb(1, 1, 1, 0.7)); ctx.setLineWidth(sp.width * 0.28)
+        let mid = CGPoint(x: p0.x + (p1.x - p0.x) * 0.55, y: p0.y + (p1.y - p0.y) * 0.55)
+        ctx.move(to: mid); ctx.addLine(to: p1); ctx.strokePath()
     }
-    ctx.setShadow(offset: .zero, blur: 0, color: nil)
+    for (angle, dist, r, c) in embers {
+        let a = angle * .pi / 180
+        let e = CGPoint(x: strike.x + cos(a) * dist, y: strike.y + sin(a) * dist)
+        ctx.saveGState()
+        ctx.setShadow(offset: .zero, blur: 12, color: c)
+        ctx.setFillColor(c); ctx.fillEllipse(in: CGRect(x: e.x - r, y: e.y - r, width: 2 * r, height: 2 * r))
+        ctx.restoreGState()
+    }
+    ctx.restoreGState()
 
     // Glass edge on the body
     ctx.addPath(squircle(body.insetBy(dx: 2, dy: 2), 184))
