@@ -74,14 +74,14 @@ struct LibraryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        sectionChip(nil, "All", "square.grid.2x2", ArtLibrary.all.count)
-                        ForEach(ArtSection.allCases) { s in sectionChip(s, s.rawValue, s.symbol, ArtLibrary.items(in: s).count) }
-                    }
+            HStack(alignment: .top, spacing: 14) {
+                // Every section visible at once: the chips wrap onto a second line when needed.
+                FlowLayout(spacing: 8, lineSpacing: 8) {
+                    sectionChip(nil, "All", "square.grid.2x2", ArtLibrary.all.count)
+                    ForEach(ArtSection.allCases) { s in sectionChip(s, s.rawValue, s.symbol, ArtLibrary.items(in: s).count) }
                 }
-                TextField("Search", text: $search).textFieldStyle(.roundedBorder).frame(width: 180)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                TextField("Search", text: $search).textFieldStyle(.roundedBorder).frame(width: 200)
             }
 
             if let p = selected { ArtDetail(preset: p) { selected = nil } }
