@@ -38,8 +38,8 @@ final class AppModel {
     let hub = S98Hub()
     private let stats = SystemStats()
     private let wireless = WirelessWatcher()
-    /// Name of an S98 connected over Bluetooth (keystrokes only: no settings channel there).
-    var wirelessName: String?
+    /// A keyboard connected over Bluetooth or the 2.4 GHz dongle (keystrokes only: no settings channel there).
+    var wirelessLink: WirelessLink?
 
     var keyboards: [Keyboard] = []
     var selectedID: UInt64?
@@ -139,7 +139,7 @@ final class AppModel {
         StallWatchdog.shared.start()
         hub.onChange = { [weak self] in Task { @MainActor in self?.hubChanged() } }
         hub.start()
-        wireless.onChange = { [weak self] in Task { @MainActor in self?.wirelessName = self?.wireless.connectedName } }
+        wireless.onChange = { [weak self] in Task { @MainActor in self?.wirelessLink = self?.wireless.connected } }
         wireless.start()
         // Keep the clock ticking while the app sits in the background (no App Nap).
         activityToken = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep],

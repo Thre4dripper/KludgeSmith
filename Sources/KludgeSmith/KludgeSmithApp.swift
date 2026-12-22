@@ -124,10 +124,11 @@ struct MenuBarView: View {
                                                set: { v in model.editLighting { $0.setBrightness(v, for: $0.effect) } }),
                                 enabled: p.effect.hasBrightness)
                 }
-            } else if !model.isConnected, let name = model.wirelessName {
+            } else if !model.isConnected, let link = model.wirelessLink {
                 panel {
-                    Label("\(name) is on Bluetooth", systemImage: "dot.radiowaves.left.and.right").font(.callout.weight(.semibold))
-                    Text("Bluetooth only carries keystrokes. Plug in the USB cable to change lighting, update the screen or use Music Sync. The keyboard keeps its own clock and lighting meanwhile.")
+                    Label("\(link.name) is on \(link.via)", systemImage: link.kind == .bluetooth ? "dot.radiowaves.left.and.right" : "wave.3.right")
+                        .font(.callout.weight(.semibold))
+                    Text("\(link.kind == .bluetooth ? "Bluetooth" : "The dongle") only carries keystrokes. Plug in the USB cable to change lighting, update the screen or use Music Sync. The keyboard keeps its own clock and lighting meanwhile.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             } else if !model.isConnected {
@@ -181,7 +182,8 @@ struct MenuBarView: View {
     private var subtitle: String {
         if let kb = model.selected { return kb.info.map { "\(kb.name) · fw \($0.firmware)" } ?? "Connecting…" }
         if model.permissionNeeded { return "Access needed" }
-        return model.wirelessName != nil ? "On Bluetooth · settings need USB" : "Not connected"
+        if let link = model.wirelessLink { return link.kind == .bluetooth ? "On Bluetooth · settings need USB" : "On the 2.4 GHz dongle · settings need USB" }
+        return "Not connected"
     }
 
     private func panel<C: View>(@ViewBuilder _ c: () -> C) -> some View {
