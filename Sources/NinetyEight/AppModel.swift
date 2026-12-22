@@ -112,6 +112,13 @@ final class AppModel {
     private var lightingWrite: Task<Void, Never>?
     private var pendingChanges: [(inout Profile) -> Void] = []
     private var screenTask: Task<Void, Never>?
+    /// An upload cut short because the keyboard went away; resumed when it is back on USB.
+    private var interruptedUpload: PendingUpload?
+
+    private struct PendingUpload {
+        let frames: [[UInt8]], delayMs: Int, label: String, preview: [CGImage], previewMs: Int
+        let onSuccess: (() -> Void)?
+    }
     private var activityToken: NSObjectProtocol?
     private var started = false
 
@@ -188,7 +195,14 @@ final class AppModel {
             kb.error = nil
             log.info("\(kb.name, privacy: .public) firmware \(kb.info?.firmware ?? "?", privacy: .public)")
             await syncClock(kb)
-            await dailyDateCardIfNeeded()
+            if let pending = interruptedUpload {
+                // The cable came out during an upload: finish it now that the keyboard is back.
+                interruptedUpload = nil
+                uploadScreen(frames: pending.frames, delayMs: pending.delayMs, label: pending.label,
+                             preview: pending.preview, previewMs: pending.previewMs, onSuccess: pending.onSuccess)
+            } else {
+                await dailyDateCardIfNeeded()
+            }
             if screenPreview.isEmpty, config.dateCard.lastUploadedAt != nil {
                 await refreshWeather()
                 let imgs = DailyCardRenderer.frames(config.dateCard, data: cardData())
@@ -461,12 +475,18 @@ final class AppModel {
                 onSuccess?()
                 rememberScreen(preview, ms: previewMs, title: label)
                 notify("\(label) uploaded. The keyboard may show “loading” for a moment.")
-            } catch is CancellationError {
-                notify("Upload cancelled")
-            } catch S98Error.cancelled {
-                notify("Upload cancelled")
             } catch {
-                show(error)
+                if !keyboards.contains(where: { $0.id == kb.id }) {
+                    // Unplugged (or switched to wireless) mid-upload. The screen may show a partial
+                    // image until a full upload lands; redo it as soon as the keyboard is back on USB.
+                    interruptedUpload = PendingUpload(frames: frames, delayMs: delayMs, label: label, preview: preview,
+                                                      previewMs: previewMs, onSuccess: onSuccess)
+                    banner = Banner(kind: .info, text: "\(label) upload was interrupted. It will finish when the keyboard is back on USB.")
+                } else if error is CancellationError || (error as? S98Error).map({ if case .cancelled = $0 { true } else { false } }) == true {
+                    notify("Upload cancelled")
+                } else {
+                    show(error)
+                }
             }
         }
     }
