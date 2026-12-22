@@ -25,8 +25,8 @@ keyboard, so they're out of scope.
 
 ## Polite uploads
 
-Screen uploads wait while the keyboard is unplugged or asleep. If one is cut short by unplugging, it finishes when
-you reconnect. An interrupted upload can leave the screen looking half-drawn, but only the picture memory is
+Screen uploads wait while the keyboard is unplugged. If one is cut short by unplugging, it finishes when you
+reconnect. An interrupted upload can leave the screen looking half-drawn, but only the picture memory is
 affected, and the next complete upload fixes it.
 
 ## If something looks wrong

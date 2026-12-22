@@ -32,7 +32,7 @@ or press **Re-send** on the Overview page or in the menu bar. Only the picture m
 ## The screen still shows an old image
 
 The screen only updates from the **active source** on the Screen page. Check which one is active in the strip at
-the top. Updates also wait while the keyboard is unplugged or its lights are asleep.
+the top. Updates also wait while the keyboard is unplugged or on Bluetooth: they go out when it's back on USB.
 
 ## The 12-hour clock shows 13:00, or the date changed at noon
 
