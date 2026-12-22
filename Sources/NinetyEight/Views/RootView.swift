@@ -285,7 +285,12 @@ struct OverviewView: View {
 
     private var screenCard: some View {
         Card("On the screen", symbol: "photo.on.rectangle.angled",
-             trailing: AnyView(Button("Change") { page = .screen }.buttonStyle(.pill))) {
+             trailing: AnyView(HStack(spacing: 6) {
+                 Button("Re-send") { model.resendScreen() }.buttonStyle(.pill)
+                     .disabled(model.isUploading || model.screenPreview.isEmpty)
+                     .help("Upload this again, e.g. if the keyboard shows a glitched or half-drawn image")
+                 Button("Change") { page = .screen }.buttonStyle(.pill)
+             })) {
             if model.screenPreview.isEmpty {
                 Text("Nothing uploaded from this app yet. Pick an animation, your own GIF, or the daily card.")
                     .font(.callout).foregroundStyle(.secondary)

@@ -491,6 +491,21 @@ final class AppModel {
         }
     }
 
+    /// Upload again whatever should be on the screen (fixes a glitched or half-written image).
+    /// The daily card is redrawn so its date and weather are current.
+    func resendScreen() {
+        guard isConnected, !isUploading else { return }
+        if config.screenTitle == "Daily card" {
+            Task { await uploadDateCard() }
+            return
+        }
+        let frames = screenPreview.compactMap(ScreenImage.rgb565)
+        guard !frames.isEmpty else { return }
+        let delay = frames.count > 1 ? ScreenImage.delay(forFrameMs: screenPreviewMs) : 0
+        uploadScreen(frames: frames, delayMs: delay, label: config.screenTitle ?? "Screen image",
+                     preview: screenPreview, previewMs: screenPreviewMs)
+    }
+
     func cancelUpload() { screenTask?.cancel() }
 
     // MARK: Daily card
