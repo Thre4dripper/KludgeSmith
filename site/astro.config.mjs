@@ -33,6 +33,7 @@ export default defineConfig({
           items: ['docs/lighting', 'docs/per-key-rgb', 'docs/key-mapping', 'docs/screen', 'docs/music-sync', 'docs/clock-and-menu-bar'],
         },
         { label: 'Keyboards', items: ['docs/keyboards', 'docs/wireless', 'docs/safety'] },
+        { label: 'Help', items: ['docs/faq'] },
       ],
     }),
   ],

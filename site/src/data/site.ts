@@ -26,7 +26,7 @@ export const LINKS = {
   issues: `${SITE.repo}/issues`,
 } as const;
 
-/** Questions on the landing page and in its FAQPage structured data. */
+/** Questions on the landing page and in its FAQPage structured data. /docs/faq/ (faq.md) repeats them with a few more. */
 export const FAQ: { q: string; a: string }[] = [
   {
     q: 'Is there Royal Kludge software for Mac?',
