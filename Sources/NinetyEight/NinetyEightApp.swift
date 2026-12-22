@@ -145,6 +145,9 @@ struct MenuBarView: View {
                 }
                 .buttonStyle(.pillPrimary)
                 Spacer()
+                Button { model.resendScreen() } label: { Image(systemName: "photo.badge.arrow.down") }
+                    .buttonStyle(.pill).disabled(!model.isConnected || model.isUploading || model.screenPreview.isEmpty)
+                    .help("Upload the screen image again")
                 Button { Task { await model.syncClockAll(manual: true) } } label: { Image(systemName: "arrow.triangle.2.circlepath") }
                     .buttonStyle(.pill).disabled(!model.isConnected).help("Sync clock now")
                 Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
