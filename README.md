@@ -70,7 +70,7 @@ It's built and tested on the **RK S98**, and grows from there.
 | Keyboard | Status |
 |---|---|
 | **RK S98** (US, USB `258a:01af`, firmware 2117) | ✅ Tested: every feature |
-| **RK S98** first edition (`0174`), ISO (`01BF`) and regional versions | 🟡 Recognised: lighting, screen, clock, Music Sync. Layout-specific pages unlock once verified |
+| **RK S98** first edition (`0174`), ISO (`01BF`) and regional versions | 🟡 Recognised: lighting, screen and clock. Per-key RGB, key mapping and Music Sync unlock once the layout is verified |
 | **RK S85, N80, M87, N99** and other boards of the same family | 🛠️ Planned: [help us test](https://github.com/Thre4dripper/KludgeSmith/issues/new?template=keyboard_support.yml) |
 
 Settings need the **USB cable**: over Bluetooth the keyboard only sends keystrokes. Lighting, the key map and the
