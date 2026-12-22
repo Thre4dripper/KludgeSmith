@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import ServiceManagement
+import CoreGraphics
 import os
 import S98Kit
 
@@ -114,6 +115,8 @@ final class AppModel {
     private var screenTask: Task<Void, Never>?
     /// An upload cut short because the keyboard went away; resumed when it is back on USB.
     private var interruptedUpload: PendingUpload?
+    /// A scheduled card upload is waiting for the keyboard to wake (lights asleep).
+    private var waitingForWake = false
 
     private struct PendingUpload {
         let frames: [[UInt8]], delayMs: Int, label: String, preview: [CGImage], previewMs: Int
@@ -422,6 +425,11 @@ final class AppModel {
 
     /// Volume is read locally every 2 s; the keyboard only hears about it when it changes.
     private func volumeTick() {
+        if waitingForWake, keyIdleSeconds < 4 {
+            // A key was pressed: the keyboard's lights and screen are back on.
+            waitingForWake = false
+            Task { await dailyDateCardIfNeeded() }
+        }
         guard config.clockSync, config.sendVolume, !keyboards.isEmpty else { return }
         let v = stats.volume()
         defer { lastVolume = v }
@@ -506,6 +514,17 @@ final class AppModel {
                      preview: screenPreview, previewMs: screenPreviewMs)
     }
 
+    /// Seconds since the last key press on any keyboard (no keystroke content is read).
+    private var keyIdleSeconds: Double {
+        CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyDown)
+    }
+
+    /// The keyboard has probably turned its lights and screen off (idle longer than its light-sleep time).
+    var keyboardLikelyAsleep: Bool {
+        guard let minutes = selected?.profile?.sleepMinutes, minutes > 0 else { return false }
+        return keyIdleSeconds > minutes * 60
+    }
+
     func cancelUpload() { screenTask?.cancel() }
 
     // MARK: Daily card
@@ -546,6 +565,9 @@ final class AppModel {
             let sameDay = Calendar.current.isDate(last, inSameDayAs: now)
             if c.refresh == .daily ? sameDay : (sameDay && now.timeIntervalSince(last) < c.refresh.interval) { return }
         }
+        // Due, but the keyboard's lights and screen are asleep: wait for the next key press instead
+        // of writing to a sleeping screen.
+        if keyboardLikelyAsleep { waitingForWake = true; return }
         await uploadDateCard()
     }
 
