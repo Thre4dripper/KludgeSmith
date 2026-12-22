@@ -86,7 +86,11 @@ enum ConfigStore {
 
     static var screenPreviewURL: URL { url.deletingLastPathComponent().appendingPathComponent("screen.gif") }
 
+    /// Off for demo snapshots: their made-up settings must never replace the user's file.
+    nonisolated(unsafe) static var persists = true
+
     static func save(_ c: Config) {
+        guard persists else { return }
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         if let data = try? enc.encode(c) { try? data.write(to: url, options: .atomic) }
