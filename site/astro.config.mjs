@@ -1,8 +1,32 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
 
 const SITE = 'https://kludgesmith.ijlalahmad.dev';
+const REPO = 'https://github.com/Thre4dripper/KludgeSmith';
 
 export default defineConfig({
   site: SITE,
+  integrations: [
+    starlight({
+      title: 'KludgeSmith',
+      description: 'Documentation for KludgeSmith, the free macOS app for Royal Kludge keyboards such as the RK S98.',
+      logo: { src: './src/assets/logo.png', alt: 'KludgeSmith' },
+      favicon: '/favicon-32.png',
+      social: [{ icon: 'github', label: 'GitHub', href: REPO }],
+      editLink: { baseUrl: `${REPO}/edit/main/site/` },
+      customCss: ['./src/styles/docs.css'],
+      // The home page's design has its own 404 (src/pages/404.astro).
+      disable404Route: true,
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: `${SITE}/og-image.jpg` } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: `${SITE}/og-image.jpg` } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+        { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
+      ],
+      sidebar: [],
+    }),
+  ],
 });

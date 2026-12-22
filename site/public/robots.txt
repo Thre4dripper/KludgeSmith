@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kludgesmith.ijlalahmad.dev/sitemap-index.xml

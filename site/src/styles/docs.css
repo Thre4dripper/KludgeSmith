@@ -1,0 +1,75 @@
+/* Starlight theme for /docs/, matched to the landing page: deep violet-black, violet accent, pink highlights. */
+
+/* Dark (default) */
+:root {
+  --sl-color-accent-low: #271b55;
+  --sl-color-accent: #8c6bff;
+  --sl-color-accent-high: #d9ccff;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #eeeaff;
+  --sl-color-gray-2: #cdc7e8;
+  --sl-color-gray-3: #a49dc4;
+  --sl-color-gray-4: #635c87;
+  --sl-color-gray-5: #332e4a;
+  --sl-color-gray-6: #16131f;
+  --sl-color-black: #0b0915;
+
+  --sl-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ks-display: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, sans-serif;
+  --ks-pink: #ff5abf;
+  --ks-cyan: #33d9ff;
+}
+
+/* Light */
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e6ddff;
+  --sl-color-accent: #6a45f0;
+  --sl-color-accent-high: #2c1873;
+  --sl-color-white: #13101f;
+  --sl-color-gray-1: #221d38;
+  --sl-color-gray-2: #3a3455;
+  --sl-color-gray-3: #5f5880;
+  --sl-color-gray-4: #8e88ab;
+  --sl-color-gray-5: #c7c2dc;
+  --sl-color-gray-6: #efecf8;
+  --sl-color-gray-7: #f7f5fc;
+  --sl-color-black: #ffffff;
+}
+
+/* Rounded display type for the title and headings, like the app and the home page. */
+.site-title,
+.sl-markdown-content :is(h1, h2, h3),
+h1#_top {
+  font-family: var(--ks-display);
+  letter-spacing: -0.015em;
+}
+.site-title {
+  font-weight: 700;
+}
+
+/* A faint violet glow behind the page in dark mode. */
+:root:not([data-theme='light']) body {
+  background:
+    radial-gradient(ellipse 60% 40% at 10% -5%, rgba(140, 107, 255, 0.16), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 95% 0%, rgba(51, 217, 255, 0.08), transparent 70%),
+    var(--sl-color-black);
+  background-attachment: fixed;
+}
+
+/* Screenshots in the docs: framed like app windows. */
+.sl-markdown-content img {
+  border-radius: 12px;
+  border: 1px solid var(--sl-color-gray-5);
+  box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.7);
+}
+
+/* Keyboard keys written as <kbd>. */
+.sl-markdown-content kbd {
+  font-family: var(--sl-font-system-mono);
+  font-size: 0.85em;
+  padding: 0.1em 0.45em;
+  border-radius: 6px;
+  border: 1px solid var(--sl-color-gray-4);
+  border-bottom-width: 2px;
+  background: var(--sl-color-gray-6);
+}

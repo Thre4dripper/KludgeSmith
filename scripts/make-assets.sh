@@ -37,6 +37,7 @@ sips -Z 512 "$TMP/icon-1024.png" --out "$PUBLIC/icon-512.png" >/dev/null
 sips -Z 180 "$TMP/icon-1024.png" --out "$PUBLIC/apple-touch-icon.png" >/dev/null
 sips -Z 64 "$TMP/icon-1024.png" --out "$PUBLIC/favicon-64.png" >/dev/null
 sips -Z 32 "$TMP/icon-1024.png" --out "$PUBLIC/favicon-32.png" >/dev/null
+sips -Z 128 "$TMP/icon-1024.png" --out "$ASSETS/logo.png" >/dev/null   # docs header logo
 
 echo "▸ Banner and social preview"
 swift scripts/marketing.swift "$TMP/icon-1024.png" "$TMP/shots/Overview.png" "$TMP/marketing"
