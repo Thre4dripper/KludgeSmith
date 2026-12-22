@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🌐 Website and FAQ
+    url: https://kludgesmith.ijlalahmad.dev
+    about: Installing, permissions, supported keyboards and common questions.
+  - name: 🔒 Report a security issue or hardware risk
+    url: https://github.com/Thre4dripper/KludgeSmith/security/advisories/new
+    about: Report security problems, or anything that could damage a keyboard, privately. Please don't open a public issue for these.
